@@ -146,10 +146,9 @@ async def llm(body: Body, request: Request):
     if ALLOWED_ORIGIN and origin and origin != ALLOWED_ORIGIN:
         return err(403, "Origin not allowed.", retry=False)
 
-    if not API_KEY:
+    if not API_KEY or not MODELS:
         return err(503, "The hosted option is not configured. Use your own API key.", retry=False)
-    if body.model not in MODELS:
-        return err(400, "Model not available on the hosted option.", retry=False)
+    model = body.model if body.model in MODELS else MODELS[0]
 
     hour, day = int(time.time() // 3600), int(time.time() // 86400)
     if await hit(f"pe:ip:{client_ip(request)}:{hour}", 3600) > IP_LIMIT:
@@ -158,7 +157,7 @@ async def llm(body: Body, request: Request):
         return err(429, "The hosted demo has reached its daily limit. Use your own API key.", retry=False)
 
     try:
-        text = await call_llm(body.model, body.system, body.prompt)
+        text = await call_llm(model, body.system, body.prompt)
     except httpx.HTTPStatusError as exc:
         print(f"upstream status {exc.response.status_code}")  # status only; never log bodies or keys
         if exc.response.status_code == 429:
