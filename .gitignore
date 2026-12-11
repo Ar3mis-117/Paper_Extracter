@@ -4,5 +4,3 @@ results.xlsx
 __pycache__/
 *.pyc
 .env
-fields.example.json
-.streamlit/

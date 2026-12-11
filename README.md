@@ -11,7 +11,7 @@ Run everything from the project root.
 ```
 pip install -r requirements.txt
 export GEMINI_API_KEY=your_key      # Windows PowerShell: $env:GEMINI_API_KEY="your_key"
-streamlit run app.py
+streamlit run streamli_app.py
 ```
 
 The first run downloads two models from Hugging Face (`BAAI/bge-small-en-v1.5` and
@@ -45,13 +45,13 @@ project/
     └── pipeline.py
 ```
 
-`app.py` and `cli.py` import from the `rag` package (`from rag import ...`), so the component files
+`streamlit_app.py` and `cli.py` import from the `rag` package (`from rag import ...`), so the component files
 must live inside a `rag/` folder next to them.
 
 ## Web app
 
 ```
-streamlit run app.py
+streamlit run streamlit_app.py
 ```
 
 1. Upload one or more PDFs.
