@@ -12,6 +12,8 @@ import httpx
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from fastapi import APIRouter
+from starlette.exceptions import HTTPException as StarletteHTTPException
 from pydantic import BaseModel, Field
 
 PROVIDER = os.getenv("HOSTED_PROVIDER", "gemini").lower()
@@ -126,19 +128,19 @@ async def call_llm(model: str, system: str, prompt: str) -> str:
 
     raise RuntimeError("Unsupported HOSTED_PROVIDER")
 
-
+router = APIRouter()
 # ----------------------------------------------------------- routes
-@app.get("/api/health")
+@router.get("/health")
 def health():
     return {"status": "healthy"}
 
 
-@app.get("/api/llm")
+@router.get("/llm")
 def list_models():
     return {"models": MODELS if API_KEY else []}
 
 
-@app.post("/api/llm")
+@router.post("/llm")
 async def llm(body: Body, request: Request):
     origin = request.headers.get("origin", "").rstrip("/")
     if ALLOWED_ORIGIN and origin and origin != ALLOWED_ORIGIN:
@@ -168,3 +170,16 @@ async def llm(body: Body, request: Request):
         return err(500, "Unexpected server error.", retry=False)
 
     return {"text": text}
+
+# Serve the same routes whatever path prefix the platform passes in
+for prefix in ("/api", "", "/api/index"):
+    app.include_router(router, prefix=prefix)
+
+# Fallback if only the function path arrives (GET = model list, POST = extraction)
+app.add_api_route("/api/index", list_models, methods=["GET"])
+app.add_api_route("/api/index", llm, methods=["POST"])
+
+
+@app.exception_handler(StarletteHTTPException)
+async def http_error(request: Request, exc: StarletteHTTPException):
+    return JSONResponse({"detail": exc.detail, "path": request.url.path}, status_code=exc.status_code)
