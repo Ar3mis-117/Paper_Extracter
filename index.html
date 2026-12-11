@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Paper data extractor</title>
+<style>
+  :root { color-scheme: light dark; --bd: #8884; --accent: #e5484d; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.5 system-ui, sans-serif; display: flex; min-height: 100vh; }
+  aside { width: 300px; padding: 20px; border-right: 1px solid var(--bd); background: #8881; flex-shrink: 0; }
+  main { flex: 1; padding: 24px 32px; min-width: 0; }
+  h1 { margin: 0 0 4px; font-size: 1.7rem; }
+  h2 { font-size: 1.1rem; margin: 28px 0 8px; }
+  .muted { opacity: .7; font-size: .9rem; }
+  label { display: block; margin: 12px 0 4px; font-size: .85rem; font-weight: 600; }
+  input[type=text], input[type=password], select { width: 100%; padding: 7px 9px; border: 1px solid var(--bd); border-radius: 6px; background: transparent; color: inherit; font: inherit; }
+  input[type=range] { width: 100%; }
+  button { padding: 8px 16px; border: 1px solid var(--bd); border-radius: 6px; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button:disabled { opacity: .4; cursor: not-allowed; }
+  .drop { border: 2px dashed var(--bd); border-radius: 8px; padding: 18px; }
+  table { border-collapse: collapse; width: 100%; }
+  th, td { border: 1px solid var(--bd); padding: 6px 8px; text-align: left; vertical-align: top; }
+  th { background: #8882; }
+  td input { border: none; padding: 2px; width: 100%; }
+  .scroll { overflow-x: auto; }
+  .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--bd); margin-bottom: 12px; }
+  .tabs button { border: none; border-bottom: 2px solid transparent; border-radius: 0; }
+  .tabs button.on { border-bottom-color: var(--accent); font-weight: 600; }
+  .bar { height: 8px; background: #8883; border-radius: 4px; overflow: hidden; margin: 10px 0; }
+  .bar div { height: 100%; width: 0; background: var(--accent); transition: width .2s; }
+  .warn { background: #f5a62322; border-left: 3px solid #f5a623; padding: 8px 12px; margin: 8px 0; border-radius: 4px; }
+  .err { background: #e5484d22; border-left-color: var(--accent); }
+  .bad { color: #e5484d; }
+  .row { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+  .hidden { display: none; }
+  @media (max-width: 800px) { body { flex-direction: column; } aside { width: 100%; border-right: none; border-bottom: 1px solid var(--bd); } }
+</style>
+</head>
+<body>
+
+<aside>
+  <h2 style="margin-top:0">Settings</h2>
+
+  <label>Provider</label>
+  <select id="provider">
+    <option value="hosted">hosted (no key needed)</option>
+    <option value="anthropic">anthropic</option>
+    <option value="openai">openai</option>
+    <option value="gemini">gemini</option>
+    <option value="local">local</option>
+  </select>
+
+  <div id="keyBox">
+    <label>API key <span class="muted">(not needed for hosted/local)</span></label>
+    <input type="password" id="apiKey" autocomplete="off">
+  </div>
+
+  <div id="urlBox" class="hidden">
+    <label>Server URL</label>
+    <input type="text" id="baseUrl" value="http://localhost:11434/v1">
+    <div class="muted">Ollama :11434/v1 · LM Studio :1234/v1 · vLLM :8000/v1</div>
+  </div>
+
+  <label>Model</label>
+  <input type="text" id="model" list="modelList" value="">
+  <datalist id="modelList"></datalist>
+
+  <label><input type="checkbox" id="jsonMode" checked> Ask for JSON-only output (OpenAI/Gemini/local)</label>
+
+  <label>Chunks retrieved per field: <span id="kVal">5</span></label>
+  <input type="range" id="topK" min="2" max="10" value="5">
+
+  <label>Papers processed in parallel: <span id="wVal">3</span></label>
+  <input type="range" id="workers" min="1" max="6" value="3">
+
+  <p class="muted"><b>How references work</b><br>
+  Each cell shows the value and its page. The <i>References</i> tab lists the exact quote and section.
+  <code>(unverified)</code> means the quote was not found verbatim in the retrieved text, so check those by hand.</p>
+</aside>
+
+<main>
+  <h1>Scientific paper data extractor</h1>
+  <div class="muted">Upload papers, choose what to extract, get a table where every value points back to its source.</div>
+
+  <h2>1. Upload scientific papers (PDF)</h2>
+  <div class="drop"><input type="file" id="files" accept="application/pdf" multiple></div>
+
+  <h2>2. Fields to extract</h2>
+  <div class="scroll">
+    <table id="fieldsTable">
+      <thead><tr><th>Field</th><th>Hint (optional)</th><th style="width:40px"></th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+  <div class="row"><button id="addRow">+ Add field</button></div>
+
+  <div class="row">
+    <button class="primary" id="run" disabled>Extract data</button>
+  </div>
+  <div id="progressBox" class="hidden">
+    <div class="bar"><div id="barFill"></div></div>
+    <div class="muted" id="barText"></div>
+  </div>
+  <div id="messages"></div>
+
+  <div id="results" class="hidden">
+    <h2>3. Results</h2>
+    <div class="tabs">
+      <button class="on" data-tab="table">Table</button>
+      <button data-tab="refs">References</button>
+    </div>
+    <div id="tab-table" class="scroll"></div>
+    <div id="tab-refs" class="scroll hidden"></div>
+    <div class="row">
+      <button id="dlCsv">Download CSV (with references)</button>
+      <button id="dlXlsx">Download Excel (table + references)</button>
+    </div>
+  </div>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+pdfjsLib.GlobalWorkerOptions.workerSrc =
+  "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+// ------------------------------------------------------------ settings UI
+const DEFAULT_MODELS = {
+  hosted: [],
+  anthropic: ["claude-sonnet-4-5", "claude-haiku-4-5", "claude-opus-4-5"],
+  openai: ["gpt-4o", "gpt-4o-mini"],
+  gemini: ["gemini-2.5-flash", "gemini-2.5-pro"],
+  local: [],
+};
+
+async function refreshModels() {
+  const p = $("provider").value;
+  $("urlBox").classList.toggle("hidden", p !== "local");
+  $("keyBox").classList.toggle("hidden", p === "hosted");
+  let list = DEFAULT_MODELS[p];
+  if (p === "hosted") {
+    try {
+      const r = await fetch("/api/llm");
+      list = (await r.json()).models || [];
+    } catch { list = []; }
+  }
+  if (p === "local") {
+    try {
+      const r = await fetch($("baseUrl").value.replace(/\/$/, "") + "/models");
+      list = (await r.json()).data.map((m) => m.id).sort();
+    } catch { list = []; }
+    $("jsonMode").checked = false;
+  }
+  $("modelList").innerHTML = list.map((m) => `<option value="${esc(m)}">`).join("");
+  if (list.length) $("model").value = list[0];
+}
+$("provider").onchange = refreshModels;
+$("baseUrl").onchange = refreshModels;
+$("topK").oninput = (e) => ($("kVal").textContent = e.target.value);
+$("workers").oninput = (e) => ($("wVal").textContent = e.target.value);
+
+// ------------------------------------------------------------ fields table
+function addFieldRow(field = "", hint = "") {
+  const tr = document.createElement("tr");
+  tr.innerHTML = `<td><input type="text" class="f" value="${esc(field)}"></td>
+                  <td><input type="text" class="h" value="${esc(hint)}"></td>
+                  <td><button title="Remove">✕</button></td>`;
+  tr.querySelector("button").onclick = () => tr.remove();
+  $("fieldsTable").tBodies[0].appendChild(tr);
+}
+[
+  ["Study design", "e.g. RCT, cohort, simulation"],
+  ["Sample size", "Number of participants or samples"],
+  ["Primary outcome", ""],
+  ["Key results", "Main quantitative findings with effect sizes, p-values"],
+].forEach(([f, h]) => addFieldRow(f, h));
+$("addRow").onclick = () => addFieldRow();
+
+function getFields() {
+  const out = [];
+  const seen = new Set();
+  document.querySelectorAll("#fieldsTable tbody tr").forEach((tr) => {
+    const name = tr.querySelector(".f").value.trim();
+    const hint = tr.querySelector(".h").value.trim();
+    if (name && !seen.has(name)) { seen.add(name); out.push({ name, hint }); }
+  });
+  return out;
+}
+
+$("files").onchange = () => ($("run").disabled = !$("files").files.length);
+
+// ------------------------------------------------------------ PDF -> chunks
+async function readPdf(file) {
+  const pdf = await pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
+  const pages = [];
+  for (let i = 1; i <= pdf.numPages; i++) {
+    const tc = await (await pdf.getPage(i)).getTextContent();
+    pages.push(tc.items.map((it) => it.str).join(" ").replace(/\s+/g, " ").trim());
+  }
+  return pages;
+}
+
+function chunkPages(pages, size = 1200, step = 1000) {
+  const chunks = [];
+  pages.forEach((text, i) => {
+    if (!text) return;
+    for (let s = 0; s < text.length; s += step) {
+      chunks.push({ page: i + 1, text: text.slice(s, s + size) });
+      if (s + size >= text.length) break;
+    }
+  });
+  return chunks;
+}
+
+// ------------------------------------------------------------ BM25 retrieval
+const STOP = new Set("the and for with that this from are was were has have not but you your can will its into than then them they what which when where how any all per".split(" "));
+const tok = (s) => (s.toLowerCase().match(/[a-z0-9]+/g) || []).filter((w) => w.length > 2 && !STOP.has(w));
+
+function buildIndex(chunks) {
+  const docs = chunks.map((c) => tok(c.text));
+  const df = {};
+  docs.forEach((d) => new Set(d).forEach((t) => (df[t] = (df[t] || 0) + 1)));
+  const avg = docs.reduce((a, d) => a + d.length, 0) / (docs.length || 1);
+  return { docs, df, avg, N: docs.length };
+}
+
+function search(index, query, k) {
+  const q = [...new Set(tok(query))];
+  const k1 = 1.5, b = 0.75;
+  const scores = index.docs.map((d, i) => {
+    const tf = {};
+    d.forEach((t) => (tf[t] = (tf[t] || 0) + 1));
+    let s = 0;
+    for (const t of q) {
+      if (!tf[t]) continue;
+      const idf = Math.log(1 + (index.N - index.df[t] + 0.5) / (index.df[t] + 0.5));
+      s += idf * ((tf[t] * (k1 + 1)) / (tf[t] + k1 * (1 - b + (b * d.length) / index.avg)));
+    }
+    return [i, s];
+  });
+  return scores.filter(([, s]) => s > 0).sort((a, b) => b[1] - a[1]).slice(0, k).map(([i]) => i);
+}
+
+// ------------------------------------------------------------ LLM calls
+const SYSTEM = "You extract data from scientific papers. Use ONLY the excerpts provided. " +
+  "Respond with a single JSON object and nothing else.";
+
+function buildPrompt(excerpts, fields) {
+  const ex = excerpts.map((c) => `[Page ${c.page}]\n${c.text}`).join("\n\n---\n\n");
+  const fl = fields.map((f) => `- ${f.name}${f.hint ? ` (hint: ${f.hint})` : ""}`).join("\n");
+  return `EXCERPTS:\n${ex}\n\nFIELDS TO EXTRACT:\n${fl}\n\n` +
+    `Return JSON of the form:\n{"results":[{"field":"<exact field name>","value":"<extracted value>",` +
+    `"page":<page number or null>,"section":"<section name or empty>","quote":"<verbatim quote, max 40 words, copied exactly from the excerpts>"}]}\n` +
+    `Include one entry per field. If a field is not found, use value "Not reported", page null, quote "".`;
+}
+
+async function callLLM(prompt) {
+  const p = $("provider").value, model = $("model").value.trim(), key = $("apiKey").value.trim();
+  const json = $("jsonMode").checked;
+  let res, data;
+  if (p === "hosted") {
+    res = await fetch("/api/llm", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ model, system: SYSTEM, prompt }),
+    });
+    data = await res.json();
+    if (!res.ok) throw new Error(data.error?.message || res.statusText);
+    return data.text;
+  }
+  if (p === "anthropic") {
+    res = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json", "x-api-key": key,
+        "anthropic-version": "2023-06-01",
+        "anthropic-dangerous-direct-browser-access": "true",
+      },
+      body: JSON.stringify({ model, max_tokens: 4096, system: SYSTEM, messages: [{ role: "user", content: prompt }] }),
+    });
+    data = await res.json();
+    if (!res.ok) throw new Error(data.error?.message || res.statusText);
+    return data.content.map((c) => c.text || "").join("");
+  }
+  if (p === "gemini") {
+    res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: SYSTEM }] },
+        contents: [{ role: "user", parts: [{ text: prompt }] }],
+        generationConfig: json ? { responseMimeType: "application/json" } : {},
+      }),
+    });
+    data = await res.json();
+    if (!res.ok) throw new Error(data.error?.message || res.statusText);
+    return data.candidates[0].content.parts.map((x) => x.text || "").join("");
+  }
+  // openai + local (OpenAI-compatible)
+  const base = p === "local" ? $("baseUrl").value.replace(/\/$/, "") : "https://api.openai.com/v1";
+  const headers = { "content-type": "application/json" };
+  if (key) headers.authorization = `Bearer ${key}`;
+  const body = { model, messages: [{ role: "system", content: SYSTEM }, { role: "user", content: prompt }] };
+  if (json) body.response_format = { type: "json_object" };
+  res = await fetch(base + "/chat/completions", { method: "POST", headers, body: JSON.stringify(body) });
+  data = await res.json();
+  if (!res.ok) throw new Error(data.error?.message || res.statusText);
+  return data.choices[0].message.content;
+}
+
+function parseJson(text) {
+  const s = text.replace(/```json|```/g, "");
+  const a = s.indexOf("{"), b = s.lastIndexOf("}");
+  if (a < 0 || b < 0) throw new Error("Model did not return JSON");
+  return JSON.parse(s.slice(a, b + 1));
+}
+
+// ------------------------------------------------------------ extraction
+const norm = (s) => String(s).toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+
+async function extractPaper(file, fields, k) {
+  const pages = await readPdf(file);
+  const chunks = chunkPages(pages);
+  if (!chunks.length) throw new Error("No extractable text (scanned PDF?)");
+  const index = buildIndex(chunks);
+
+  const picked = new Set();
+  fields.forEach((f) => search(index, `${f.name} ${f.hint}`, k).forEach((i) => picked.add(i)));
+  if (!picked.size) chunks.slice(0, k).forEach((_, i) => picked.add(i));
+  const excerpts = [...picked].sort((a, b) => a - b).map((i) => chunks[i]);
+  const haystack = norm(excerpts.map((c) => c.text).join(" "));
+
+  const parsed = parseJson(await callLLM(buildPrompt(excerpts, fields)));
+  const byField = Object.fromEntries((parsed.results || []).map((r) => [String(r.field).trim(), r]));
+
+  return fields.map((f) => {
+    const r = byField[f.name] || {};
+    const value = String(r.value ?? "Not reported");
+    const quote = String(r.quote ?? "");
+    const notReported = value.trim().toLowerCase() === "not reported";
+    const verified = notReported || (quote && haystack.includes(norm(quote)));
+    return { field: f.name, value, page: r.page ?? "", section: r.section ?? "", quote, verified: !!verified };
+  });
+}
+
+let OUT = null;
+
+$("run").onclick = async () => {
+  const files = [...$("files").files];
+  const fields = getFields();
+  const msgs = $("messages");
+  msgs.innerHTML = "";
+  if (!fields.length) return (msgs.innerHTML = `<div class="warn err">Add at least one field.</div>`);
+  if (!$("model").value.trim()) return (msgs.innerHTML = `<div class="warn err">Choose or enter a model.</div>`);
+  if (!["local", "hosted"].includes($("provider").value) && !$("apiKey").value.trim())
+    return (msgs.innerHTML = `<div class="warn err">Enter an API key.</div>`);
+
+  $("run").disabled = true;
+  $("progressBox").classList.remove("hidden");
+  const k = +$("topK").value, workers = +$("workers").value;
+  const results = {}, errors = {};
+  let done = 0, next = 0;
+  const tick = () => {
+    $("barFill").style.width = (done / files.length) * 100 + "%";
+    $("barText").textContent = `Extracted ${done}/${files.length} papers`;
+  };
+  tick();
+
+  async function worker() {
+    while (next < files.length) {
+      const f = files[next++];
+      try { results[f.name] = await extractPaper(f, fields, k); }
+      catch (e) { errors[f.name] = e.message; }
+      done++; tick();
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(workers, files.length) }, worker));
+
+  const long = [];
+  const wide = [];
+  for (const f of files) {
+    const rows = results[f.name];
+    if (!rows) continue;
+    const title = f.name.replace(/\.[^.]+$/, "");
+    const wrow = { Paper: title };
+    rows.forEach((r) => {
+      long.push({
+        Paper: title, Field: r.field, Value: r.value, Page: r.page, Section: r.section,
+        "Evidence (quote)": r.quote, "Quote verified": r.verified,
+      });
+      const pg = r.page !== "" && r.page != null ? ` (p. ${r.page})` : "";
+      wrow[r.field] = r.value + pg + (r.verified ? "" : " (unverified)");
+    });
+    wide.push(wrow);
+  }
+  OUT = { wide, long, fields: fields.map((f) => f.name) };
+
+  msgs.innerHTML = Object.entries(errors)
+    .map(([p, m]) => `<div class="warn">${esc(p)}: ${esc(m)}</div>`).join("");
+  $("barText").textContent = "Done";
+  $("run").disabled = false;
+  render();
+};
+
+// ------------------------------------------------------------ rendering
+function tableHtml(cols, rows, fmt = (c, v) => esc(v)) {
+  return `<table><thead><tr>${cols.map((c) => `<th>${esc(c)}</th>`).join("")}</tr></thead><tbody>` +
+    rows.map((r) => `<tr>${cols.map((c) => `<td>${fmt(c, r[c])}</td>`).join("")}</tr>`).join("") +
+    `</tbody></table>`;
+}
+
+function render() {
+  if (!OUT || !OUT.wide.length) return;
+  $("results").classList.remove("hidden");
+  $("tab-table").innerHTML = tableHtml(["Paper", ...OUT.fields], OUT.wide);
+  const lcols = ["Paper", "Field", "Value", "Page", "Section", "Evidence (quote)", "Quote verified"];
+  let html = tableHtml(lcols, OUT.long, (c, v) =>
+    c === "Quote verified" ? (v ? "✓" : `<span class="bad">✗</span>`) : esc(v));
+  const unverified = OUT.long.filter((r) => !r["Quote verified"]).length;
+  if (unverified)
+    html += `<div class="warn">${unverified} value(s) have quotes that could not be matched verbatim. Please check them manually.</div>`;
+  $("tab-refs").innerHTML = html;
+}
+
+document.querySelectorAll(".tabs button").forEach((b) => {
+  b.onclick = () => {
+    document.querySelectorAll(".tabs button").forEach((x) => x.classList.toggle("on", x === b));
+    $("tab-table").classList.toggle("hidden", b.dataset.tab !== "table");
+    $("tab-refs").classList.toggle("hidden", b.dataset.tab !== "refs");
+  };
+});
+
+// ------------------------------------------------------------ downloads
+function saveBlob(blob, name) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+$("dlCsv").onclick = () => {
+  const cols = Object.keys(OUT.long[0]);
+  const cell = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+  const csv = [cols.map(cell).join(","), ...OUT.long.map((r) => cols.map((c) => cell(r[c])).join(","))].join("\n");
+  saveBlob(new Blob(["\ufeff" + csv], { type: "text/csv" }), "extraction_references.csv");
+};
+
+$("dlXlsx").onclick = () => {
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(OUT.wide), "Table");
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(OUT.long), "References");
+  XLSX.writeFile(wb, "extraction.xlsx");
+};
+
+refreshModels();
+</script>
+</body>
+</html>
