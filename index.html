@@ -113,6 +113,8 @@ aside.collapsed h2,aside.collapsed #settingsBody,aside.collapsed .ic-open{displa
 aside.collapsed .ic-closed{display:block}
 aside.collapsed .sethead{justify-content:center}
 @media(max-width:800px){aside.collapsed{width:100%;padding:24px 20px}aside.collapsed h2{display:block}aside.collapsed .sethead{justify-content:space-between}}
+.composer{justify-content:space-between;flex-wrap:wrap;padding:10px clamp(14px,3vw,40px);font-size:.9rem;border-top:2px solid var(--k)}
+.composer .chip{flex:0 1 auto;padding:0;border:0;background:none}
 </style>
 </head>
 <body>
@@ -130,6 +132,7 @@ aside.collapsed .sethead{justify-content:center}
 <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
 <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></symbol>
 <symbol id="i-left" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></symbol>
+<symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></symbol>
 </defs></svg>
 
 <aside id="settings">
@@ -215,6 +218,13 @@ aside.collapsed .sethead{justify-content:center}
       <div class="row"><button id="addRow">+ Add field</button></div>
     </div></div>
 
+    <div class="msg bot"><span class="av" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg></span><div class="bub wide">
+      <h2 class="s3"><span class="step">3</span>Run the extraction</h2>
+      <p class="muted" style="margin:0 0 14px">Each PDF is read in your browser and the passages most relevant to your fields are selected. Only those excerpts go to the model, which returns every value with its page, section and a source quote. Papers are processed in parallel, so larger batches can take a few minutes.</p>
+      <button class="primary" id="run" disabled>Extract data <svg class="ic" aria-hidden="true"><use href="#i-send"/></svg></button>
+      <div class="muted" id="runHint" aria-live="polite" style="margin-top:10px">Upload at least one PDF in step 1 to enable this button.</div>
+    </div></div>
+
     <div class="msg bot hidden" id="progressBox"><span class="av" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg></span><div class="bub wide">
       <div class="scan" aria-hidden="true"><i></i><i></i><i></i></div>
       <div class="bar"><div id="barFill"></div></div>
@@ -223,7 +233,7 @@ aside.collapsed .sethead{justify-content:center}
     <div id="messages" role="status"></div>
 
     <div class="msg bot hidden" id="results"><span class="av" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-table"/></svg></span><div class="bub wide">
-      <h2 class="s3"><span class="step">3</span>Results</h2>
+      <h2 class="s4"><span class="step">4</span>Results</h2>
       <div class="tabs">
         <button class="on" data-tab="table" aria-pressed="true">Table</button>
         <button data-tab="refs" aria-pressed="false">References</button>
@@ -237,10 +247,10 @@ aside.collapsed .sethead{justify-content:center}
     </div></div>
   </div>
 
-  <div class="composer">
-    <div class="chip muted" id="chip" aria-live="polite"><svg class="ic" aria-hidden="true"><use href="#i-clip"/></svg><span id="chipText">Attach PDFs above to get started</span></div>
-    <button class="primary" id="run" disabled>Extract data <svg class="ic" aria-hidden="true"><use href="#i-send"/></svg></button>
-  </div>
+  <footer class="composer">
+    <div class="chip muted" id="chip" aria-live="polite"><svg class="ic" aria-hidden="true"><use href="#i-clip"/></svg><span id="chipText">No papers attached yet</span></div>
+    <span class="muted">Only short excerpts are sent to your chosen model</span>
+  </footer>
 </main>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
@@ -325,7 +335,8 @@ function getFields() {
 $("files").onchange = () => {
   const fs = [...$("files").files], n = fs.length;
   $("run").disabled = !n;
-  $("chipText").textContent = n ? `${n} paper${n > 1 ? "s" : ""} attached, ready to extract` : "Attach PDFs above to get started";
+  $("runHint").textContent = n ? `Ready: ${n} paper${n > 1 ? "s" : ""} will be processed.` : "Upload at least one PDF in step 1 to enable this button.";
+  $("chipText").textContent = n ? `${n} paper${n > 1 ? "s" : ""} attached, ready to extract` : "No papers attached yet";
   $("userMsg").classList.toggle("hidden", !n);
   $("userBub").innerHTML = n ? `<b><svg class="ic" aria-hidden="true"><use href="#i-clip"/></svg> ${n} paper${n > 1 ? "s" : ""}</b><br>` + fs.slice(0, 5).map((f) => esc(f.name)).join("<br>") + (n > 5 ? `<br>+${n - 5} more` : "") : "";
   if (n) $("userMsg").scrollIntoView({ behavior: "smooth", block: "nearest" });
