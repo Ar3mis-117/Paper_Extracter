@@ -5,46 +5,48 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Paper data extractor</title>
 <meta name="description" content="Extract structured data from scientific PDFs, with every value linked to its source quote and page. PDFs are read in your browser.">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>📄</text></svg>">
+<!-- Favicon placeholder: swap this href for your own icon file (e.g. favicon.svg or favicon.png) -->
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22><rect width=%2264%22 height=%2264%22 rx=%2214%22 fill=%22%230F6E64%22/><path d=%22M20 12h17l9 9v31H20z%22 fill=%22%23fff%22/><path d=%22M37 12v9h9%22 fill=%22%23B9DDD6%22/></svg>">
+<meta name="theme-color" content="#0F6E64">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Space+Grotesk:wght@400;500;700&display=swap">
 <style>
-:root{color-scheme:light;--k:#111;--y:#F5D061;--bl:#2B59C3;--r:#D93829;--g:#6E8C76;--v:#B9A2FF;--p:#FF9ACB;--mx:60%;--my:20%}
+:root{color-scheme:light;--k:#1B2430;--y:#E6F4F1;--bl:#0F6E64;--r:#B42318;--g:#2E7D5B;--v:#ECE8FB;--p:#FDE8DA;--mx:60%;--my:20%}
 *{box-sizing:border-box}
-body{margin:0;display:flex;min-height:100vh;font:15px/1.5 'Space Grotesk',system-ui,sans-serif;color:var(--k);background:radial-gradient(600px circle at var(--mx) var(--my),#7a4beb22,transparent 45%) fixed,linear-gradient(#E2E8F0 1px,transparent 1px) 0 0/40px 40px,linear-gradient(90deg,#E2E8F0 1px,transparent 1px) 0 0/40px 40px,#FAFAFA}
+body{margin:0;display:flex;min-height:100vh;font:15px/1.5 'Space Grotesk',system-ui,sans-serif;color:var(--k);background:#F7F9FB}
 h1,h2{font-family:'Bowlby One',Impact,sans-serif;font-weight:400;text-transform:uppercase}
 aside{width:300px;flex-shrink:0;padding:24px 20px;background:var(--y);border-right:4px solid var(--k);position:sticky;top:0;height:100vh;overflow-y:auto}
 aside h2{margin:0;font-size:1.4rem}
-aside p{background:#fff;border:3px solid var(--k);border-radius:14px;padding:12px;box-shadow:4px 4px 0 var(--k)}
+aside p{background:#fff;border:2px solid var(--k);border-radius:14px;padding:12px;box-shadow:3px 3px 0 var(--k)}
 main{flex:1;min-width:0;height:100vh;display:flex;flex-direction:column}
 .hero{position:relative;display:flex;flex-wrap:wrap;align-items:center;gap:20px}
 .hero>div{flex:1 1 260px}
 h1{margin:0 0 12px;font-size:clamp(1.8rem,4vw,3rem);line-height:1}
 h1 .b{color:var(--bl)}h1 .r{color:var(--r)}
 .hero .muted{font-size:1.15rem;max-width:34em}
-.mascot{width:210px;margin:auto;animation:floaty 5s ease-in-out infinite;filter:drop-shadow(6px 6px 0 #1113)}
+.mascot{width:210px;margin:auto;filter:drop-shadow(6px 6px 0 #1113)}
 .pup{animation:look 4s ease-in-out infinite}
 .spk{position:absolute;font-size:1.6rem;animation:twinkle 2.6s ease-in-out infinite}
 h2{font-size:1.25rem;margin-top:38px;margin-bottom:14px}
-.step{display:inline-grid;place-items:center;width:46px;height:46px;margin-right:12px;border:3px solid var(--k);border-radius:50%;background:var(--y);box-shadow:3px 3px 0 var(--k)}
+.step{display:inline-grid;place-items:center;width:46px;height:46px;margin-right:12px;border:2px solid var(--k);border-radius:50%;background:var(--y);box-shadow:2px 2px 0 var(--k)}
 h2.s2 .step{background:var(--v)}h2.s3 .step{background:var(--p)}
 .muted{font-size:.9rem}
 label{display:block;margin:14px 0 5px;font-weight:700;font-size:.86rem}
 label .muted{font-weight:400}
-input[type=text],input[type=password],select{width:100%;padding:9px 11px;border:3px solid var(--k);border-radius:12px;background:#fff;color:var(--k);font:inherit}
+input[type=text],input[type=password],select{width:100%;padding:9px 11px;border:2px solid var(--k);border-radius:12px;background:#fff;color:var(--k);font:inherit}
 select{appearance:none;-webkit-appearance:none;padding-right:36px;cursor:pointer;background:#fff url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'><path d='M2 4l5 6 5-6' fill='none' stroke='%23111' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/></svg>") no-repeat right 12px center/14px}
 input[type=range]{width:100%}input{accent-color:var(--bl)}
-button,.drop input::file-selector-button{font:.85rem 'Bowlby One',Impact,sans-serif;text-transform:uppercase;color:var(--k);background:#fff;border:3px solid var(--k);border-radius:99px;padding:9px 20px;box-shadow:4px 4px 0 var(--k);cursor:pointer;transition:transform .12s,box-shadow .12s}
-button:hover:not(:disabled){transform:translate(-2px,-2px);box-shadow:6px 6px 0 var(--k)}
+button,.drop input::file-selector-button{font:.85rem 'Bowlby One',Impact,sans-serif;text-transform:uppercase;color:var(--k);background:#fff;border:2px solid var(--k);border-radius:99px;padding:9px 20px;box-shadow:3px 3px 0 var(--k);cursor:pointer;transition:transform .12s,box-shadow .12s}
+button:hover:not(:disabled){transform:translate(-2px,-2px);box-shadow:4px 4px 0 var(--k)}
 button:active:not(:disabled){transform:translate(3px,3px);box-shadow:1px 1px 0 var(--k)}
 button.primary{width:100%;padding:15px;font-size:1.15rem;background:var(--bl);color:#fff}
-button:disabled{opacity:.45;cursor:not-allowed}
-:focus-visible{outline:3px dashed var(--r);outline-offset:3px}
-.drop{background:var(--v);border:3px solid var(--k);border-radius:18px;box-shadow:6px 6px 0 var(--k);padding:12px}
-.drop input{display:block;width:100%;padding:28px 18px;background:#fff;border:3px dashed var(--k);border-radius:12px;font:inherit;cursor:pointer}
+button:disabled,button.primary:disabled{background:#E4E7EC;color:#5B6472;border-color:#98A2B3;box-shadow:none;cursor:not-allowed}
+:focus-visible{outline:3px solid #1D4ED8;outline-offset:2px}
+.drop{background:var(--v);border:2px solid var(--k);border-radius:18px;box-shadow:4px 4px 0 var(--k);padding:12px}
+.drop input{display:block;width:100%;padding:28px 18px;background:#fff;border:2px dashed var(--k);border-radius:12px;font:inherit;cursor:pointer}
 .drop input::file-selector-button{margin-right:14px;background:var(--y)}
 .scroll{overflow-x:auto;padding:0 6px 6px 0}
-table{width:100%;border-collapse:collapse;background:#fff;border:3px solid var(--k);box-shadow:5px 5px 0 var(--k)}
-th,td{border:2px solid var(--k);padding:9px 11px;text-align:left;vertical-align:top}
+table{width:100%;border-collapse:collapse;background:#fff;border:2px solid var(--k);box-shadow:3px 3px 0 var(--k)}
+th,td{border:1px solid #C5CED9;padding:9px 11px;text-align:left;vertical-align:top}
 th{background:var(--y)}
 #fieldsTable td{padding:5px;vertical-align:middle}
 #fieldsTable td input[type=text]{border-color:transparent;min-width:140px}
@@ -53,32 +55,29 @@ th{background:var(--y)}
 .row{display:flex;flex-wrap:wrap;gap:12px;margin-top:16px}
 .tabs{display:flex;gap:10px;margin-bottom:14px}
 .tabs button.on{background:var(--bl);color:#fff}
-.bar{height:20px;margin:18px 0 8px;border:3px solid var(--k);border-radius:12px;background:#fff;overflow:hidden}
+.bar{height:20px;margin:18px 0 8px;border:2px solid var(--k);border-radius:12px;background:#fff;overflow:hidden}
 .bar div{height:100%;width:0;background:var(--bl);transition:width .2s}
 .scan{display:none;justify-content:center;gap:10px;margin-top:18px}
-.scan i{width:14px;height:14px;border:3px solid var(--k);border-radius:50%;background:var(--r);animation:hop 1s ease-in-out infinite}
+.scan i{width:14px;height:14px;border:2px solid var(--k);border-radius:50%;background:var(--r);animation:hop 1s ease-in-out infinite}
 .scan i:nth-child(2){background:var(--y);animation-delay:.15s}.scan i:nth-child(3){background:var(--bl);animation-delay:.3s}
 main:has(#run:disabled) #progressBox .scan{display:flex}
-main:has(#progressBox:not(.hidden)):has(#run:disabled) .mascot{animation-duration:.8s}
-.warn{margin-top:12px;padding:10px 14px;background:#FFF4B8;border:3px solid var(--k);border-radius:14px;box-shadow:4px 4px 0 var(--k)}
-.err{background:#ffd5d0}.bad{color:var(--r);font-weight:700}
+main:has(#progressBox:not(.hidden)):has(#run:disabled) .mascot{animation:floaty 1.2s ease-in-out infinite}
+.warn{margin-top:12px;padding:10px 14px;background:#FFF3D6;border:2px solid var(--k);border-radius:14px;box-shadow:3px 3px 0 var(--k)}
+.err{background:#FDE4E1}.bad{color:var(--r);font-weight:700}
 .hidden{display:none!important}
-.chathead{display:flex;align-items:center;gap:12px;padding:14px clamp(14px,3vw,40px);background:#fff;border-bottom:4px solid var(--k)}
-.chathead b{font:1.05rem 'Bowlby One',Impact,sans-serif;text-transform:uppercase;font-weight:400}
-.chathead .dot{margin-left:auto;width:14px;height:14px;border:3px solid var(--k);border-radius:50%;background:var(--g)}
-.av{flex:none;display:grid;place-items:center;width:42px;height:42px;border:3px solid var(--k);border-radius:50%;background:var(--y);box-shadow:3px 3px 0 var(--k);font-size:1.15rem}
+.av{flex:none;display:grid;place-items:center;width:42px;height:42px;border:2px solid var(--k);border-radius:50%;background:var(--y);box-shadow:2px 2px 0 var(--k);font-size:1.15rem}
 .thread{flex:1;overflow-y:auto;padding:24px clamp(14px,3vw,40px);display:flex;flex-direction:column;gap:20px}
 .thread>*{width:100%;max-width:1000px;margin-inline:auto;flex:none}
 .msg{display:flex;gap:12px;align-items:flex-end}
 .msg.user{justify-content:flex-end}
-.bub{min-width:0;max-width:min(80%,560px);padding:16px 18px;background:#fff;border:3px solid var(--k);border-radius:20px 20px 20px 4px;box-shadow:5px 5px 0 var(--k)}
+.bub{min-width:0;max-width:min(80%,560px);padding:16px 18px;background:#fff;border:2px solid var(--k);border-radius:20px 20px 20px 4px;box-shadow:3px 3px 0 var(--k)}
 .bub.wide{flex:1;max-width:none}
-.msg.user .bub{background:var(--bl);color:#fff;border-radius:20px 20px 4px 20px;box-shadow:-5px 5px 0 var(--k);overflow-wrap:anywhere}
+.msg.user .bub{background:var(--bl);color:#fff;border-radius:20px 20px 4px 20px;box-shadow:-3px 3px 0 var(--k);overflow-wrap:anywhere}
 .bub h2{margin:0 0 14px}
-.bub .drop{box-shadow:4px 4px 0 var(--k)}
+.bub .drop{box-shadow:3px 3px 0 var(--k)}
 .hero .mascot{width:150px}
 .composer{display:flex;align-items:center;gap:12px;padding:14px clamp(14px,3vw,40px);background:#fff;border-top:4px solid var(--k)}
-.chip{flex:1;min-width:0;padding:11px 18px;border:3px solid var(--k);border-radius:99px;background:#FAFAFA;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chip{flex:1;min-width:0;padding:11px 18px;border:2px solid var(--k);border-radius:99px;background:#FAFAFA;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .composer button.primary{width:auto;flex:none;padding:12px 26px;font-size:1rem}
 @keyframes floaty{50%{transform:translateY(-14px) rotate(4deg)}}
 @keyframes look{30%{transform:translate(4px,3px)}65%{transform:translate(-4px,3px)}}
@@ -86,12 +85,58 @@ main:has(#progressBox:not(.hidden)):has(#run:disabled) .mascot{animation-duratio
 @keyframes hop{50%{transform:translateY(-12px)}}
 @media(max-width:800px){body{flex-direction:column}aside{width:100%;position:static;height:auto;border-right:0;border-bottom:4px solid var(--k)}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+.muted{color:#3F4A5A}
+.ic{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.av{width:38px;height:38px;margin-top:2px}
+.av.me{background:var(--k);color:#fff}
+.msg{align-items:flex-start}
+.thread{gap:24px}
+.hero .mascot{width:120px}
+button{font:700 .95rem 'Space Grotesk',system-ui,sans-serif;text-transform:none;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.drop input::file-selector-button{font:700 .95rem 'Space Grotesk',system-ui,sans-serif;text-transform:none}
+.chip{display:flex;align-items:center;gap:8px}
+.chip span{overflow:hidden;text-overflow:ellipsis}
+.skip{position:absolute;left:-999px;top:8px}
+.skip:focus{left:8px;z-index:10;background:#fff;padding:8px 14px;border:2px solid var(--k);border-radius:10px}
+aside details{margin-top:14px;background:#fff;border:2px solid var(--k);border-radius:12px;padding:10px 12px}
+aside summary{font-weight:700;cursor:pointer}
+aside details .muted{margin-top:8px}
+.chk{display:flex;gap:8px;align-items:flex-start;font-weight:400}
+.chk input{width:18px;height:18px;margin-top:2px;flex:none}
+aside{transition:width .2s}
+.sethead{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.sethead button{flex:none;width:40px;height:40px;padding:0;border-radius:50%;box-shadow:none}
+.ic-closed{display:none}
+aside.collapsed{width:72px;padding:24px 12px}
+aside.collapsed h2,aside.collapsed #settingsBody,aside.collapsed .ic-open{display:none}
+aside.collapsed .ic-closed{display:block}
+aside.collapsed .sethead{justify-content:center}
+@media(max-width:800px){aside.collapsed{width:100%;padding:24px 20px}aside.collapsed h2{display:block}aside.collapsed .sethead{justify-content:space-between}}
 </style>
 </head>
 <body>
+<a class="skip" href="#thread">Skip to conversation</a>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></symbol>
+<symbol id="i-bot" viewBox="0 0 24 24"><rect x="4" y="8" width="16" height="11" rx="3"/><path d="M12 8V4M9 13h.01M15 13h.01"/></symbol>
+<symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></symbol>
+<symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></symbol>
+<symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+<symbol id="i-table" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 4v16"/></symbol>
+<symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></symbol>
+<symbol id="i-clip" viewBox="0 0 24 24"><path d="M21 11l-9 9a5 5 0 01-7-7l9-9a3 3 0 014 4l-9 9a1 1 0 01-2-2l8-8"/></symbol>
+<symbol id="i-send" viewBox="0 0 24 24"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4z"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></symbol>
+<symbol id="i-left" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></symbol>
+</defs></svg>
 
-<aside>
-  <h2>Settings</h2>
+<aside id="settings">
+  <div class="sethead"><h2>Settings</h2>
+    <button type="button" id="toggleSettings" aria-expanded="true" aria-controls="settingsBody" aria-label="Collapse settings" title="Collapse settings"><svg class="ic ic-open" aria-hidden="true"><use href="#i-left"/></svg><svg class="ic ic-closed" aria-hidden="true"><use href="#i-sliders"/></svg></button>
+  </div>
+  <div id="settingsBody">
 
   <label for="provider">Provider</label>
   <select id="provider">
@@ -102,12 +147,12 @@ main:has(#progressBox:not(.hidden)):has(#run:disabled) .mascot{animation-duratio
   </select>
 
   <div id="keyBox">
-    <label>API key <span class="muted">(not needed for hosted/local)</span></label>
+    <label for="apiKey">API key <span class="muted">(not needed for local)</span></label>
     <input type="password" id="apiKey" autocomplete="off">
   </div>
 
   <div id="urlBox" class="hidden">
-    <label>Server URL</label>
+    <label for="baseUrl">Server URL</label>
     <input type="text" id="baseUrl" value="http://localhost:11434/v1">
     <div class="muted">Ollama :11434/v1 · LM Studio :1234/v1 · vLLM :8000/v1<br>Your server must allow CORS from this site (e.g. OLLAMA_ORIGINS).</div>
   </div>
@@ -119,70 +164,69 @@ main:has(#progressBox:not(.hidden)):has(#run:disabled) .mascot{animation-duratio
     <input type="text" id="customModel" placeholder="e.g. gpt-4.1-mini" autocomplete="off" spellcheck="false">
   </div>
 
-  <label><input type="checkbox" id="jsonMode" checked> Ask for JSON-only output (OpenAI/Gemini/local)</label>
+  <details><summary>Advanced options</summary>
+  <label class="chk"><input type="checkbox" id="jsonMode" checked> Ask for JSON-only output (OpenAI/Gemini/local)</label>
 
-  <label>Chunks retrieved per field: <span id="kVal">5</span></label>
+  <label for="topK">Chunks retrieved per field: <span id="kVal">5</span></label>
   <input type="range" id="topK" min="2" max="10" value="5">
 
-  <label>Papers processed in parallel: <span id="wVal">3</span></label>
+  <label for="workers">Papers processed in parallel: <span id="wVal">3</span></label>
   <input type="range" id="workers" min="1" max="6" value="3">
+  </details>
 
-  <p class="muted"><b>Privacy</b><br>
-  PDFs are read in your browser and never uploaded. Only short, relevant excerpts are sent to the model. With your own key, they go straight to the provider; the hosted option relays them through a proxy that does not store them. Keys stay in this tab and are never saved.</p>
+  <details><summary>Privacy</summary><div class="muted">PDFs are read in your browser and never uploaded. Only short, relevant excerpts are sent to the model. With your own key, they go straight to the provider; the hosted option relays them through a proxy that does not store them. Keys stay in this tab and are never saved.</div></details>
 
-  <p class="muted"><b>How references work</b><br>
-  Each cell shows the value and its page. The <i>References</i> tab lists the exact quote and section.
-  <code>(unverified)</code> means the quote was not found verbatim in the retrieved text, so check those by hand.</p>
+  <details><summary>How references work</summary><div class="muted">Each cell shows the value and its page. The <i>References</i> tab lists the exact quote and section.
+  <code>(unverified)</code> means the quote was not found verbatim in the retrieved text, so check those by hand.</div></details>
+  </div>
 </aside>
 
 <main>
-  <div class="chathead"><span class="av" aria-hidden="true">📄</span><div><b>Paper data extractor</b><div class="muted">PDFs are read in your browser</div></div><span class="dot" title="Ready"></span></div>
-
-  <div class="thread" id="thread">
-    <div class="msg bot"><span class="av" aria-hidden="true">📄</span><div class="bub wide">
-      <header class="hero"><span class="spk" style="left:48%;top:-14px" aria-hidden="true">✦</span><span class="spk" style="right:2%;bottom:0;animation-delay:1s" aria-hidden="true">✦</span>
+  <div class="thread" id="thread" tabindex="-1">
+    <div class="msg bot"><span class="av" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-bot"/></svg></span><div class="bub wide">
+      <header class="hero">
       <div><h1>Scientific <span class="b">paper</span><br>data <span class="r">extractor</span></h1>
       <div class="muted">Upload papers, choose what to extract, get a table where every value points back to its source.</div></div>
       <svg class="mascot" viewBox="0 0 220 240" aria-hidden="true" stroke="#111" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">
 <path d="M80 190L74 224M130 190L138 224M45 125L18 150M165 125L192 100" fill="none"/>
-<path d="M45 20H130L165 55V195H45Z" fill="#fff"/><path d="M130 20V55H165Z" fill="#B9A2FF"/>
+<path d="M45 20H130L165 55V195H45Z" fill="#fff"/><path d="M130 20V55H165Z" fill="#C9C1F3"/>
 <circle cx="82" cy="88" r="18" fill="#fff"/><circle cx="127" cy="88" r="18" fill="#fff"/>
 <g class="pup" fill="#111" stroke="none"><circle cx="84" cy="91" r="8"/><circle cx="129" cy="91" r="8"/></g>
-<path d="M82 118Q105 142 128 118Z" fill="#FF9ACB"/>
-<path d="M66 154H144" stroke="#F5D061" stroke-width="16"/><path d="M70 154H140M70 175H120" fill="none"/>
-<path d="M182 108L198 60L216 66L200 114Z" fill="#F5D061"/></svg></header>
+<path d="M82 118Q105 142 128 118Z" fill="#F2A07B"/>
+<path d="M66 154H144" stroke="#7FC8BC" stroke-width="16"/><path d="M70 154H140M70 175H120" fill="none"/>
+<path d="M182 108L198 60L216 66L200 114Z" fill="#7FC8BC"/></svg></header>
     </div></div>
 
-    <div class="msg bot"><span class="av" aria-hidden="true">📄</span><div class="bub wide">
+    <div class="msg bot"><span class="av" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-upload"/></svg></span><div class="bub wide">
       <h2 class="s1"><span class="step">1</span>Upload scientific papers (PDF)</h2>
       <div class="drop"><input type="file" id="files" accept="application/pdf" multiple></div>
     </div></div>
 
-    <div class="msg user hidden" id="userMsg"><div class="bub" id="userBub"></div></div>
+    <div class="msg user hidden" id="userMsg"><div class="bub" id="userBub"></div><span class="av me" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-user"/></svg></span></div>
 
-    <div class="msg bot"><span class="av" aria-hidden="true">📄</span><div class="bub wide">
+    <div class="msg bot"><span class="av" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-list"/></svg></span><div class="bub wide">
       <h2 class="s2"><span class="step">2</span>Fields to extract</h2>
       <div class="scroll">
         <table id="fieldsTable">
-      <thead><tr><th>Field</th><th>Hint (optional)</th><th style="width:40px"></th></tr></thead>
+      <thead><tr><th scope="col">Field</th><th scope="col">Hint (optional)</th><th style="width:40px"></th></tr></thead>
       <tbody></tbody>
     </table>
       </div>
       <div class="row"><button id="addRow">+ Add field</button></div>
     </div></div>
 
-    <div class="msg bot hidden" id="progressBox"><span class="av" aria-hidden="true">📄</span><div class="bub wide">
+    <div class="msg bot hidden" id="progressBox"><span class="av" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg></span><div class="bub wide">
       <div class="scan" aria-hidden="true"><i></i><i></i><i></i></div>
       <div class="bar"><div id="barFill"></div></div>
-      <div class="muted" id="barText"></div>
+      <div class="muted" id="barText" aria-live="polite"></div>
     </div></div>
-    <div id="messages"></div>
+    <div id="messages" role="status"></div>
 
-    <div class="msg bot hidden" id="results"><span class="av" aria-hidden="true">📄</span><div class="bub wide">
+    <div class="msg bot hidden" id="results"><span class="av" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-table"/></svg></span><div class="bub wide">
       <h2 class="s3"><span class="step">3</span>Results</h2>
       <div class="tabs">
-        <button class="on" data-tab="table">Table</button>
-        <button data-tab="refs">References</button>
+        <button class="on" data-tab="table" aria-pressed="true">Table</button>
+        <button data-tab="refs" aria-pressed="false">References</button>
       </div>
       <div id="tab-table" class="scroll"></div>
       <div id="tab-refs" class="scroll hidden"></div>
@@ -194,8 +238,8 @@ main:has(#progressBox:not(.hidden)):has(#run:disabled) .mascot{animation-duratio
   </div>
 
   <div class="composer">
-    <div class="chip muted" id="chip">Attach PDFs above to get started</div>
-    <button class="primary" id="run" disabled>Extract data ➤</button>
+    <div class="chip muted" id="chip" aria-live="polite"><svg class="ic" aria-hidden="true"><use href="#i-clip"/></svg><span id="chipText">Attach PDFs above to get started</span></div>
+    <button class="primary" id="run" disabled>Extract data <svg class="ic" aria-hidden="true"><use href="#i-send"/></svg></button>
   </div>
 </main>
 
@@ -253,9 +297,9 @@ $("workers").oninput = (e) => ($("wVal").textContent = e.target.value);
 // ------------------------------------------------------------ fields table
 function addFieldRow(field = "", hint = "") {
   const tr = document.createElement("tr");
-  tr.innerHTML = `<td><input type="text" class="f" value="${esc(field)}"></td>
-                  <td><input type="text" class="h" value="${esc(hint)}"></td>
-                  <td><button title="Remove">✕</button></td>`;
+  tr.innerHTML = `<td><input type="text" class="f" aria-label="Field name" value="${esc(field)}"></td>
+                  <td><input type="text" class="h" aria-label="Hint (optional)" value="${esc(hint)}"></td>
+                  <td><button type="button" title="Remove field" aria-label="Remove field"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button></td>`;
   tr.querySelector("button").onclick = () => tr.remove();
   $("fieldsTable").tBodies[0].appendChild(tr);
 }
@@ -281,9 +325,9 @@ function getFields() {
 $("files").onchange = () => {
   const fs = [...$("files").files], n = fs.length;
   $("run").disabled = !n;
-  $("chip").textContent = n ? `📎 ${n} paper${n > 1 ? "s" : ""} attached, ready to extract` : "Attach PDFs above to get started";
+  $("chipText").textContent = n ? `${n} paper${n > 1 ? "s" : ""} attached, ready to extract` : "Attach PDFs above to get started";
   $("userMsg").classList.toggle("hidden", !n);
-  $("userBub").innerHTML = n ? `<b>📎 ${n} paper${n > 1 ? "s" : ""}</b><br>` + fs.slice(0, 5).map((f) => esc(f.name)).join("<br>") + (n > 5 ? `<br>+${n - 5} more` : "") : "";
+  $("userBub").innerHTML = n ? `<b><svg class="ic" aria-hidden="true"><use href="#i-clip"/></svg> ${n} paper${n > 1 ? "s" : ""}</b><br>` + fs.slice(0, 5).map((f) => esc(f.name)).join("<br>") + (n > 5 ? `<br>+${n - 5} more` : "") : "";
   if (n) $("userMsg").scrollIntoView({ behavior: "smooth", block: "nearest" });
 };
 
@@ -554,7 +598,7 @@ function render() {
 
 document.querySelectorAll(".tabs button").forEach((b) => {
   b.onclick = () => {
-    document.querySelectorAll(".tabs button").forEach((x) => x.classList.toggle("on", x === b));
+    document.querySelectorAll(".tabs button").forEach((x) => { x.classList.toggle("on", x === b); x.setAttribute("aria-pressed", x === b); });
     $("tab-table").classList.toggle("hidden", b.dataset.tab !== "table");
     $("tab-refs").classList.toggle("hidden", b.dataset.tab !== "refs");
   };
@@ -583,14 +627,14 @@ $("dlXlsx").onclick = () => {
   XLSX.writeFile(wb, "extraction.xlsx");
 };
 
+$("toggleSettings").onclick = () => {
+  const c = $("settings").classList.toggle("collapsed"), b = $("toggleSettings");
+  b.setAttribute("aria-expanded", String(!c));
+  b.setAttribute("aria-label", c ? "Expand settings" : "Collapse settings");
+  b.title = c ? "Expand settings" : "Collapse settings";
+};
+
 refreshModels();
-</script>
-<script>
-// visual only: background glow follows the cursor
-document.addEventListener("mousemove", (e) => {
-  document.body.style.setProperty("--mx", e.clientX + "px");
-  document.body.style.setProperty("--my", e.clientY + "px");
-});
 </script>
 </body>
 </html>
