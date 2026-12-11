@@ -6,7 +6,15 @@
 <title>Paper data extractor</title>
 <meta name="description" content="Extract structured data from scientific PDFs, with every value linked to its source quote and page. PDFs are read in your browser.">
 <!-- Favicon placeholder: swap this href for your own icon file (e.g. favicon.svg or favicon.png) -->
-<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22><rect width=%2264%22 height=%2264%22 rx=%2214%22 fill=%22%230F6E64%22/><path d=%22M20 12h17l9 9v31H20z%22 fill=%22%23fff%22/><path d=%22M37 12v9h9%22 fill=%22%23B9DDD6%22/></svg>">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <title>My Website</title>
+
+  <!-- Custom Favicon -->
+  <link rel="icon" type="image/png" href="favicon.png" />
+</head>
 <meta name="theme-color" content="#0F6E64">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Space+Grotesk:wght@400;500;700&display=swap">
 <style>
@@ -76,9 +84,6 @@ main:has(#progressBox:not(.hidden)):has(#run:disabled) .mascot{animation:floaty 
 .bub h2{margin:0 0 14px}
 .bub .drop{box-shadow:3px 3px 0 var(--k)}
 .hero .mascot{width:150px}
-.composer{display:flex;align-items:center;gap:12px;padding:14px clamp(14px,3vw,40px);background:#fff;border-top:4px solid var(--k)}
-.chip{flex:1;min-width:0;padding:11px 18px;border:2px solid var(--k);border-radius:99px;background:#FAFAFA;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.composer button.primary{width:auto;flex:none;padding:12px 26px;font-size:1rem}
 @keyframes floaty{50%{transform:translateY(-14px) rotate(4deg)}}
 @keyframes look{30%{transform:translate(4px,3px)}65%{transform:translate(-4px,3px)}}
 @keyframes twinkle{50%{transform:scale(.5) rotate(90deg);opacity:.35}}
@@ -95,8 +100,6 @@ main:has(#progressBox:not(.hidden)):has(#run:disabled) .mascot{animation:floaty 
 .hero .mascot{width:120px}
 button{font:700 .95rem 'Space Grotesk',system-ui,sans-serif;text-transform:none;display:inline-flex;align-items:center;justify-content:center;gap:8px}
 .drop input::file-selector-button{font:700 .95rem 'Space Grotesk',system-ui,sans-serif;text-transform:none}
-.chip{display:flex;align-items:center;gap:8px}
-.chip span{overflow:hidden;text-overflow:ellipsis}
 .skip{position:absolute;left:-999px;top:8px}
 .skip:focus{left:8px;z-index:10;background:#fff;padding:8px 14px;border:2px solid var(--k);border-radius:10px}
 aside details{margin-top:14px;background:#fff;border:2px solid var(--k);border-radius:12px;padding:10px 12px}
@@ -113,8 +116,12 @@ aside.collapsed h2,aside.collapsed #settingsBody,aside.collapsed .ic-open{displa
 aside.collapsed .ic-closed{display:block}
 aside.collapsed .sethead{justify-content:center}
 @media(max-width:800px){aside.collapsed{width:100%;padding:24px 20px}aside.collapsed h2{display:block}aside.collapsed .sethead{justify-content:space-between}}
-.composer{justify-content:space-between;flex-wrap:wrap;padding:10px clamp(14px,3vw,40px);font-size:.9rem;border-top:2px solid var(--k)}
-.composer .chip{flex:0 1 auto;padding:0;border:0;background:none}
+.flist{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:6px}
+.flist li{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.flist span{min-width:0;overflow-wrap:anywhere}
+.flist button{flex:none;width:30px;height:30px;padding:0;border-radius:50%;box-shadow:none}
+.flist button .ic{width:16px;height:16px}
+.rmall{margin-top:12px;padding:6px 14px;font-size:.85rem;box-shadow:none}
 </style>
 </head>
 <body>
@@ -247,10 +254,6 @@ aside.collapsed .sethead{justify-content:center}
     </div></div>
   </div>
 
-  <footer class="composer">
-    <div class="chip muted" id="chip" aria-live="polite"><svg class="ic" aria-hidden="true"><use href="#i-clip"/></svg><span id="chipText">No papers attached yet</span></div>
-    <span class="muted">Only short excerpts are sent to your chosen model</span>
-  </footer>
 </main>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
@@ -332,14 +335,35 @@ function getFields() {
   return out;
 }
 
-$("files").onchange = () => {
+function syncFiles(scroll) {
   const fs = [...$("files").files], n = fs.length;
   $("run").disabled = !n;
   $("runHint").textContent = n ? `Ready: ${n} paper${n > 1 ? "s" : ""} will be processed.` : "Upload at least one PDF in step 1 to enable this button.";
-  $("chipText").textContent = n ? `${n} paper${n > 1 ? "s" : ""} attached, ready to extract` : "No papers attached yet";
   $("userMsg").classList.toggle("hidden", !n);
-  $("userBub").innerHTML = n ? `<b><svg class="ic" aria-hidden="true"><use href="#i-clip"/></svg> ${n} paper${n > 1 ? "s" : ""}</b><br>` + fs.slice(0, 5).map((f) => esc(f.name)).join("<br>") + (n > 5 ? `<br>+${n - 5} more` : "") : "";
-  if (n) $("userMsg").scrollIntoView({ behavior: "smooth", block: "nearest" });
+  $("userBub").innerHTML = n ? `<b><svg class="ic" aria-hidden="true"><use href="#i-clip"/></svg> ${n} paper${n > 1 ? "s" : ""}</b>` +
+    `<ul class="flist">` + fs.map((f, i) => `<li><span>${esc(f.name)}</span><button type="button" data-i="${i}" title="Remove" aria-label="Remove ${esc(f.name)}"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button></li>`).join("") + `</ul>` +
+    (n > 1 ? `<button type="button" class="rmall">Remove all</button>` : "") : "";
+  if (n && scroll) $("userMsg").scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+
+function setFiles(list) {
+  const dt = new DataTransfer();
+  list.forEach((f) => dt.items.add(f));
+  $("files").files = dt.files;
+  syncFiles(false);
+  if (!list.length) $("files").focus();
+}
+
+$("files").onchange = () => syncFiles(true);
+$("userBub").onclick = (e) => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  if (b.classList.contains("rmall")) return setFiles([]);
+  const fs = [...$("files").files];
+  fs.splice(+b.dataset.i, 1);
+  setFiles(fs);
+  const next = $("userBub").querySelectorAll(".flist button")[Math.min(+b.dataset.i, fs.length - 1)];
+  if (next) next.focus();
 };
 
 // ------------------------------------------------------------ PDF -> chunks
@@ -582,7 +606,7 @@ $("run").onclick = async () => {
   msgs.innerHTML = Object.entries(errors)
     .map(([p, m]) => `<div class="warn">${esc(p)}: ${esc(m)}</div>`).join("");
   $("barText").textContent = "Done";
-  $("run").disabled = false;
+  $("run").disabled = !$("files").files.length;
   render();
 };
 
