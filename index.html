@@ -15,11 +15,10 @@ h1,h2{font-family:'Bowlby One',Impact,sans-serif;font-weight:400;text-transform:
 aside{width:300px;flex-shrink:0;padding:24px 20px;background:var(--y);border-right:4px solid var(--k);position:sticky;top:0;height:100vh;overflow-y:auto}
 aside h2{margin:0;font-size:1.4rem}
 aside p{background:#fff;border:3px solid var(--k);border-radius:14px;padding:12px;box-shadow:4px 4px 0 var(--k)}
-main{flex:1;min-width:0;padding:32px clamp(18px,4vw,56px) 60px}
-main>*{max-width:1100px;margin-inline:auto}
+main{flex:1;min-width:0;height:100vh;display:flex;flex-direction:column}
 .hero{position:relative;display:flex;flex-wrap:wrap;align-items:center;gap:20px}
-.hero>div{flex:1 1 380px}
-h1{margin:0 0 16px;font-size:clamp(2.2rem,5vw,4.4rem);line-height:1}
+.hero>div{flex:1 1 260px}
+h1{margin:0 0 12px;font-size:clamp(1.8rem,4vw,3rem);line-height:1}
 h1 .b{color:var(--bl)}h1 .r{color:var(--r)}
 .hero .muted{font-size:1.15rem;max-width:34em}
 .mascot{width:210px;margin:auto;animation:floaty 5s ease-in-out infinite;filter:drop-shadow(6px 6px 0 #1113)}
@@ -32,6 +31,7 @@ h2.s2 .step{background:var(--v)}h2.s3 .step{background:var(--p)}
 label{display:block;margin:14px 0 5px;font-weight:700;font-size:.86rem}
 label .muted{font-weight:400}
 input[type=text],input[type=password],select{width:100%;padding:9px 11px;border:3px solid var(--k);border-radius:12px;background:#fff;color:var(--k);font:inherit}
+select{appearance:none;-webkit-appearance:none;padding-right:36px;cursor:pointer;background:#fff url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'><path d='M2 4l5 6 5-6' fill='none' stroke='%23111' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/></svg>") no-repeat right 12px center/14px}
 input[type=range]{width:100%}input{accent-color:var(--bl)}
 button,.drop input::file-selector-button{font:.85rem 'Bowlby One',Impact,sans-serif;text-transform:uppercase;color:var(--k);background:#fff;border:3px solid var(--k);border-radius:99px;padding:9px 20px;box-shadow:4px 4px 0 var(--k);cursor:pointer;transition:transform .12s,box-shadow .12s}
 button:hover:not(:disabled){transform:translate(-2px,-2px);box-shadow:6px 6px 0 var(--k)}
@@ -58,11 +58,28 @@ th{background:var(--y)}
 .scan{display:none;justify-content:center;gap:10px;margin-top:18px}
 .scan i{width:14px;height:14px;border:3px solid var(--k);border-radius:50%;background:var(--r);animation:hop 1s ease-in-out infinite}
 .scan i:nth-child(2){background:var(--y);animation-delay:.15s}.scan i:nth-child(3){background:var(--bl);animation-delay:.3s}
-.row:has(#run:disabled)+#progressBox .scan{display:flex}
+main:has(#run:disabled) #progressBox .scan{display:flex}
 main:has(#progressBox:not(.hidden)):has(#run:disabled) .mascot{animation-duration:.8s}
 .warn{margin-top:12px;padding:10px 14px;background:#FFF4B8;border:3px solid var(--k);border-radius:14px;box-shadow:4px 4px 0 var(--k)}
 .err{background:#ffd5d0}.bad{color:var(--r);font-weight:700}
-.hidden{display:none}
+.hidden{display:none!important}
+.chathead{display:flex;align-items:center;gap:12px;padding:14px clamp(14px,3vw,40px);background:#fff;border-bottom:4px solid var(--k)}
+.chathead b{font:1.05rem 'Bowlby One',Impact,sans-serif;text-transform:uppercase;font-weight:400}
+.chathead .dot{margin-left:auto;width:14px;height:14px;border:3px solid var(--k);border-radius:50%;background:var(--g)}
+.av{flex:none;display:grid;place-items:center;width:42px;height:42px;border:3px solid var(--k);border-radius:50%;background:var(--y);box-shadow:3px 3px 0 var(--k);font-size:1.15rem}
+.thread{flex:1;overflow-y:auto;padding:24px clamp(14px,3vw,40px);display:flex;flex-direction:column;gap:20px}
+.thread>*{width:100%;max-width:1000px;margin-inline:auto;flex:none}
+.msg{display:flex;gap:12px;align-items:flex-end}
+.msg.user{justify-content:flex-end}
+.bub{min-width:0;max-width:min(80%,560px);padding:16px 18px;background:#fff;border:3px solid var(--k);border-radius:20px 20px 20px 4px;box-shadow:5px 5px 0 var(--k)}
+.bub.wide{flex:1;max-width:none}
+.msg.user .bub{background:var(--bl);color:#fff;border-radius:20px 20px 4px 20px;box-shadow:-5px 5px 0 var(--k);overflow-wrap:anywhere}
+.bub h2{margin:0 0 14px}
+.bub .drop{box-shadow:4px 4px 0 var(--k)}
+.hero .mascot{width:150px}
+.composer{display:flex;align-items:center;gap:12px;padding:14px clamp(14px,3vw,40px);background:#fff;border-top:4px solid var(--k)}
+.chip{flex:1;min-width:0;padding:11px 18px;border:3px solid var(--k);border-radius:99px;background:#FAFAFA;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.composer button.primary{width:auto;flex:none;padding:12px 26px;font-size:1rem}
 @keyframes floaty{50%{transform:translateY(-14px) rotate(4deg)}}
 @keyframes look{30%{transform:translate(4px,3px)}65%{transform:translate(-4px,3px)}}
 @keyframes twinkle{50%{transform:scale(.5) rotate(90deg);opacity:.35}}
@@ -76,12 +93,12 @@ main:has(#progressBox:not(.hidden)):has(#run:disabled) .mascot{animation-duratio
 <aside>
   <h2>Settings</h2>
 
-  <label>Provider</label>
+  <label for="provider">Provider</label>
   <select id="provider">
-    <option value="Gemini">Gemini</option>
-    <option value="Anthropic">Anthropic</option>
-    <option value="OpenAI">OpenAI</option>
-    <option value="Local">Local</option>
+    <option value="gemini">Gemini</option>
+    <option value="anthropic">Anthropic</option>
+    <option value="openai">OpenAI</option>
+    <option value="local">Local</option>
   </select>
 
   <div id="keyBox">
@@ -95,9 +112,12 @@ main:has(#progressBox:not(.hidden)):has(#run:disabled) .mascot{animation-duratio
     <div class="muted">Ollama :11434/v1 · LM Studio :1234/v1 · vLLM :8000/v1<br>Your server must allow CORS from this site (e.g. OLLAMA_ORIGINS).</div>
   </div>
 
-  <label>Model</label>
-  <input type="text" id="model" list="modelList" value="">
-  <datalist id="modelList"></datalist>
+  <label for="model">Model</label>
+  <select id="model"></select>
+  <div id="customBox" class="hidden">
+    <label for="customModel">Custom model ID</label>
+    <input type="text" id="customModel" placeholder="e.g. gpt-4.1-mini" autocomplete="off" spellcheck="false">
+  </div>
 
   <label><input type="checkbox" id="jsonMode" checked> Ask for JSON-only output (OpenAI/Gemini/local)</label>
 
@@ -116,10 +136,14 @@ main:has(#progressBox:not(.hidden)):has(#run:disabled) .mascot{animation-duratio
 </aside>
 
 <main>
-  <header class="hero"><span class="spk" style="left:48%;top:-14px" aria-hidden="true">✦</span><span class="spk" style="right:2%;bottom:0;animation-delay:1s" aria-hidden="true">✦</span>
-  <div><h1>Scientific <span class="b">paper</span><br>data <span class="r">extractor</span></h1>
-  <div class="muted">Upload papers, choose what to extract, get a table where every value points back to its source.</div></div>
-<svg class="mascot" viewBox="0 0 220 240" aria-hidden="true" stroke="#111" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">
+  <div class="chathead"><span class="av" aria-hidden="true">📄</span><div><b>Paper data extractor</b><div class="muted">PDFs are read in your browser</div></div><span class="dot" title="Ready"></span></div>
+
+  <div class="thread" id="thread">
+    <div class="msg bot"><span class="av" aria-hidden="true">📄</span><div class="bub wide">
+      <header class="hero"><span class="spk" style="left:48%;top:-14px" aria-hidden="true">✦</span><span class="spk" style="right:2%;bottom:0;animation-delay:1s" aria-hidden="true">✦</span>
+      <div><h1>Scientific <span class="b">paper</span><br>data <span class="r">extractor</span></h1>
+      <div class="muted">Upload papers, choose what to extract, get a table where every value points back to its source.</div></div>
+      <svg class="mascot" viewBox="0 0 220 240" aria-hidden="true" stroke="#111" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">
 <path d="M80 190L74 224M130 190L138 224M45 125L18 150M165 125L192 100" fill="none"/>
 <path d="M45 20H130L165 55V195H45Z" fill="#fff"/><path d="M130 20V55H165Z" fill="#B9A2FF"/>
 <circle cx="82" cy="88" r="18" fill="#fff"/><circle cx="127" cy="88" r="18" fill="#fff"/>
@@ -127,41 +151,51 @@ main:has(#progressBox:not(.hidden)):has(#run:disabled) .mascot{animation-duratio
 <path d="M82 118Q105 142 128 118Z" fill="#FF9ACB"/>
 <path d="M66 154H144" stroke="#F5D061" stroke-width="16"/><path d="M70 154H140M70 175H120" fill="none"/>
 <path d="M182 108L198 60L216 66L200 114Z" fill="#F5D061"/></svg></header>
+    </div></div>
 
-  <h2 class="s1"><span class="step">1</span>Upload scientific papers (PDF)</h2>
-  <div class="drop"><input type="file" id="files" accept="application/pdf" multiple></div>
+    <div class="msg bot"><span class="av" aria-hidden="true">📄</span><div class="bub wide">
+      <h2 class="s1"><span class="step">1</span>Upload scientific papers (PDF)</h2>
+      <div class="drop"><input type="file" id="files" accept="application/pdf" multiple></div>
+    </div></div>
 
-  <h2 class="s2"><span class="step">2</span>Fields to extract</h2>
-  <div class="scroll">
-    <table id="fieldsTable">
+    <div class="msg user hidden" id="userMsg"><div class="bub" id="userBub"></div></div>
+
+    <div class="msg bot"><span class="av" aria-hidden="true">📄</span><div class="bub wide">
+      <h2 class="s2"><span class="step">2</span>Fields to extract</h2>
+      <div class="scroll">
+        <table id="fieldsTable">
       <thead><tr><th>Field</th><th>Hint (optional)</th><th style="width:40px"></th></tr></thead>
       <tbody></tbody>
     </table>
-  </div>
-  <div class="row"><button id="addRow">+ Add field</button></div>
+      </div>
+      <div class="row"><button id="addRow">+ Add field</button></div>
+    </div></div>
 
-  <div class="row">
-    <button class="primary" id="run" disabled>Extract data</button>
-  </div>
-  <div id="progressBox" class="hidden">
-    <div class="scan" aria-hidden="true"><i></i><i></i><i></i></div>
-    <div class="bar"><div id="barFill"></div></div>
-    <div class="muted" id="barText"></div>
-  </div>
-  <div id="messages"></div>
+    <div class="msg bot hidden" id="progressBox"><span class="av" aria-hidden="true">📄</span><div class="bub wide">
+      <div class="scan" aria-hidden="true"><i></i><i></i><i></i></div>
+      <div class="bar"><div id="barFill"></div></div>
+      <div class="muted" id="barText"></div>
+    </div></div>
+    <div id="messages"></div>
 
-  <div id="results" class="hidden">
-    <h2 class="s3"><span class="step">3</span>Results</h2>
-    <div class="tabs">
-      <button class="on" data-tab="table">Table</button>
-      <button data-tab="refs">References</button>
-    </div>
-    <div id="tab-table" class="scroll"></div>
-    <div id="tab-refs" class="scroll hidden"></div>
-    <div class="row">
-      <button id="dlCsv">Download CSV (with references)</button>
-      <button id="dlXlsx">Download Excel (table + references)</button>
-    </div>
+    <div class="msg bot hidden" id="results"><span class="av" aria-hidden="true">📄</span><div class="bub wide">
+      <h2 class="s3"><span class="step">3</span>Results</h2>
+      <div class="tabs">
+        <button class="on" data-tab="table">Table</button>
+        <button data-tab="refs">References</button>
+      </div>
+      <div id="tab-table" class="scroll"></div>
+      <div id="tab-refs" class="scroll hidden"></div>
+      <div class="row">
+        <button id="dlCsv">Download CSV (with references)</button>
+        <button id="dlXlsx">Download Excel (table + references)</button>
+      </div>
+    </div></div>
+  </div>
+
+  <div class="composer">
+    <div class="chip muted" id="chip">Attach PDFs above to get started</div>
+    <button class="primary" id="run" disabled>Extract data ➤</button>
   </div>
 </main>
 
@@ -183,6 +217,11 @@ const DEFAULT_MODELS = {
   local: [],
 };
 
+const CUSTOM = "__custom__";
+const syncCustom = () => $("customBox").classList.toggle("hidden", $("model").value !== CUSTOM);
+const getModel = () => ($("model").value === CUSTOM ? $("customModel").value : $("model").value).trim();
+$("model").onchange = syncCustom;
+
 async function refreshModels() {
   const p = $("provider").value;
   $("urlBox").classList.toggle("hidden", p !== "local");
@@ -201,8 +240,10 @@ async function refreshModels() {
     } catch { list = []; }
     $("jsonMode").checked = false;
   }
-  $("modelList").innerHTML = list.map((m) => `<option value="${esc(m)}">`).join("");
-  if (list.length) $("model").value = list[0];
+  $("model").innerHTML = list.map((m) => `<option value="${esc(m)}">${esc(m)}</option>`).join("") +
+    `<option value="${CUSTOM}">Custom model ID…</option>`;
+  $("model").value = list.length ? list[0] : CUSTOM;
+  syncCustom();
 }
 $("provider").onchange = refreshModels;
 $("baseUrl").onchange = refreshModels;
@@ -237,7 +278,14 @@ function getFields() {
   return out;
 }
 
-$("files").onchange = () => ($("run").disabled = !$("files").files.length);
+$("files").onchange = () => {
+  const fs = [...$("files").files], n = fs.length;
+  $("run").disabled = !n;
+  $("chip").textContent = n ? `📎 ${n} paper${n > 1 ? "s" : ""} attached, ready to extract` : "Attach PDFs above to get started";
+  $("userMsg").classList.toggle("hidden", !n);
+  $("userBub").innerHTML = n ? `<b>📎 ${n} paper${n > 1 ? "s" : ""}</b><br>` + fs.slice(0, 5).map((f) => esc(f.name)).join("<br>") + (n > 5 ? `<br>+${n - 5} more` : "") : "";
+  if (n) $("userMsg").scrollIntoView({ behavior: "smooth", block: "nearest" });
+};
 
 // ------------------------------------------------------------ PDF -> chunks
 async function readPdf(file) {
@@ -333,7 +381,7 @@ function buildPrompt(excerpts, fields) {
 }
 
 async function callLLM(prompt) {
-  const p = $("provider").value, model = $("model").value.trim(), key = $("apiKey").value.trim();
+  const p = $("provider").value, model = getModel(), key = $("apiKey").value.trim();
   const json = $("jsonMode").checked;
   let res, data;
   if (p === "hosted") {
@@ -431,12 +479,13 @@ $("run").onclick = async () => {
   const msgs = $("messages");
   msgs.innerHTML = "";
   if (!fields.length) return (msgs.innerHTML = `<div class="warn err">Add at least one field.</div>`);
-  if (!$("model").value.trim()) return (msgs.innerHTML = `<div class="warn err">Choose or enter a model.</div>`);
+  if (!getModel()) return (msgs.innerHTML = `<div class="warn err">Choose or enter a model.</div>`);
   if (!["local", "hosted"].includes($("provider").value) && !$("apiKey").value.trim())
     return (msgs.innerHTML = `<div class="warn err">Enter an API key.</div>`);
 
   $("run").disabled = true;
   $("progressBox").classList.remove("hidden");
+  $("progressBox").scrollIntoView({ behavior: "smooth", block: "nearest" });
   const k = +$("topK").value, workers = +$("workers").value;
   const results = {}, errors = {};
   let done = 0, next = 0;
@@ -492,6 +541,7 @@ function tableHtml(cols, rows, fmt = (c, v) => esc(v)) {
 function render() {
   if (!OUT || !OUT.wide.length) return;
   $("results").classList.remove("hidden");
+  $("results").scrollIntoView({ behavior: "smooth", block: "start" });
   $("tab-table").innerHTML = tableHtml(["Paper", ...OUT.fields], OUT.wide);
   const lcols = ["Paper", "Field", "Value", "Page", "Section", "Evidence (quote)", "Quote verified"];
   let html = tableHtml(lcols, OUT.long, (c, v) =>
