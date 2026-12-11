@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Paper data extractor</title>
+<meta name="description" content="Extract structured data from scientific PDFs, with every value linked to its source quote and page. PDFs are read in your browser.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>📄</text></svg>">
 <style>
   :root { color-scheme: light dark; --bd: #8884; --accent: #e5484d; }
   * { box-sizing: border-box; }
@@ -60,7 +62,7 @@
   <div id="urlBox" class="hidden">
     <label>Server URL</label>
     <input type="text" id="baseUrl" value="http://localhost:11434/v1">
-    <div class="muted">Ollama :11434/v1 · LM Studio :1234/v1 · vLLM :8000/v1</div>
+    <div class="muted">Ollama :11434/v1 · LM Studio :1234/v1 · vLLM :8000/v1<br>Your server must allow CORS from this site (e.g. OLLAMA_ORIGINS).</div>
   </div>
 
   <label>Model</label>
@@ -74,6 +76,9 @@
 
   <label>Papers processed in parallel: <span id="wVal">3</span></label>
   <input type="range" id="workers" min="1" max="6" value="3">
+
+  <p class="muted"><b>Privacy</b><br>
+  PDFs are read in your browser and never uploaded. Only short, relevant excerpts are sent to the model. With your own key, they go straight to the provider; the hosted option relays them through a proxy that does not store them. Keys stay in this tab and are never saved.</p>
 
   <p class="muted"><b>How references work</b><br>
   Each cell shows the value and its page. The <i>References</i> tab lists the exact quote and section.
@@ -134,7 +139,7 @@ const DEFAULT_MODELS = {
   hosted: [],
   anthropic: ["claude-sonnet-4-5", "claude-haiku-4-5", "claude-opus-4-5"],
   openai: ["gpt-4o", "gpt-4o-mini"],
-  gemini: ["gemini-2.5-flash", "gemini-2.5-pro"],
+  gemini: ["gemini-3.5-flash-lite","gemini-3.6-flash","gemini-3.8-flash","gemini-2.5-flash", "gemini-2.5-pro"],
   local: [],
 };
 
@@ -246,6 +251,34 @@ function search(index, query, k) {
   return scores.filter(([, s]) => s > 0).sort((a, b) => b[1] - a[1]).slice(0, k).map(([i]) => i);
 }
 
+// ------------------------------------------------------------ network helpers
+const MAX_CHARS = 40000; // cap on excerpt text sent per paper
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+async function readJson(res) {
+  const t = await res.text();
+  try { return JSON.parse(t); }
+  catch { throw new Error(`Server error ${res.status}: ${t.slice(0, 120) || res.statusText}`); }
+}
+
+async function fetchRetry(url, opts, tries = 3) {
+  for (let i = 0; ; i++) {
+    let res;
+    try { res = await fetch(url, opts); }
+    catch (e) {
+      if (i >= tries - 1) throw new Error("Network error: " + e.message);
+      await sleep(1000 * 2 ** i); continue;
+    }
+    const retryable = (res.status === 429 || res.status === 503) && !res.headers.get("x-no-retry");
+    if (retryable && i < tries - 1) {
+      const ra = +res.headers.get("retry-after");
+      await sleep(ra ? Math.min(ra, 20) * 1000 : 1500 * 2 ** i + Math.random() * 500);
+      continue;
+    }
+    return res;
+  }
+}
+
 // ------------------------------------------------------------ LLM calls
 const SYSTEM = "You extract data from scientific papers. Use ONLY the excerpts provided. " +
   "Respond with a single JSON object and nothing else.";
@@ -264,17 +297,17 @@ async function callLLM(prompt) {
   const json = $("jsonMode").checked;
   let res, data;
   if (p === "hosted") {
-    res = await fetch("/api/llm", {
+    res = await fetchRetry("/api/llm", {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ model, system: SYSTEM, prompt }),
     });
-    data = await res.json();
+    data = await readJson(res);
     if (!res.ok) throw new Error(data.error?.message || res.statusText);
     return data.text;
   }
   if (p === "anthropic") {
-    res = await fetch("https://api.anthropic.com/v1/messages", {
+    res = await fetchRetry("https://api.anthropic.com/v1/messages", {
       method: "POST",
       headers: {
         "content-type": "application/json", "x-api-key": key,
@@ -283,21 +316,21 @@ async function callLLM(prompt) {
       },
       body: JSON.stringify({ model, max_tokens: 4096, system: SYSTEM, messages: [{ role: "user", content: prompt }] }),
     });
-    data = await res.json();
+    data = await readJson(res);
     if (!res.ok) throw new Error(data.error?.message || res.statusText);
     return data.content.map((c) => c.text || "").join("");
   }
   if (p === "gemini") {
-    res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`, {
+    res = await fetchRetry(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
       method: "POST",
-      headers: { "content-type": "application/json" },
+      headers: { "content-type": "application/json", "x-goog-api-key": key },
       body: JSON.stringify({
         systemInstruction: { parts: [{ text: SYSTEM }] },
         contents: [{ role: "user", parts: [{ text: prompt }] }],
         generationConfig: json ? { responseMimeType: "application/json" } : {},
       }),
     });
-    data = await res.json();
+    data = await readJson(res);
     if (!res.ok) throw new Error(data.error?.message || res.statusText);
     return data.candidates[0].content.parts.map((x) => x.text || "").join("");
   }
@@ -307,8 +340,8 @@ async function callLLM(prompt) {
   if (key) headers.authorization = `Bearer ${key}`;
   const body = { model, messages: [{ role: "system", content: SYSTEM }, { role: "user", content: prompt }] };
   if (json) body.response_format = { type: "json_object" };
-  res = await fetch(base + "/chat/completions", { method: "POST", headers, body: JSON.stringify(body) });
-  data = await res.json();
+  res = await fetchRetry(base + "/chat/completions", { method: "POST", headers, body: JSON.stringify(body) });
+  data = await readJson(res);
   if (!res.ok) throw new Error(data.error?.message || res.statusText);
   return data.choices[0].message.content;
 }
@@ -332,7 +365,9 @@ async function extractPaper(file, fields, k) {
   const picked = new Set();
   fields.forEach((f) => search(index, `${f.name} ${f.hint}`, k).forEach((i) => picked.add(i)));
   if (!picked.size) chunks.slice(0, k).forEach((_, i) => picked.add(i));
-  const excerpts = [...picked].sort((a, b) => a - b).map((i) => chunks[i]);
+  let used = 0;
+  const excerpts = [...picked].sort((a, b) => a - b).map((i) => chunks[i])
+    .filter((c) => (used += c.text.length) <= MAX_CHARS);
   const haystack = norm(excerpts.map((c) => c.text).join(" "));
 
   const parsed = parseJson(await callLLM(buildPrompt(excerpts, fields)));
