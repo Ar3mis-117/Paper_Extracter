@@ -6,44 +6,75 @@
 <title>Paper data extractor</title>
 <meta name="description" content="Extract structured data from scientific PDFs, with every value linked to its source quote and page. PDFs are read in your browser.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>📄</text></svg>">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Space+Grotesk:wght@400;500;700&display=swap">
 <style>
-  :root { color-scheme: light dark; --bd: #8884; --accent: #e5484d; }
-  * { box-sizing: border-box; }
-  body { margin: 0; font: 15px/1.5 system-ui, sans-serif; display: flex; min-height: 100vh; }
-  aside { width: 300px; padding: 20px; border-right: 1px solid var(--bd); background: #8881; flex-shrink: 0; }
-  main { flex: 1; padding: 24px 32px; min-width: 0; }
-  h1 { margin: 0 0 4px; font-size: 1.7rem; }
-  h2 { font-size: 1.1rem; margin: 28px 0 8px; }
-  .muted { opacity: .7; font-size: .9rem; }
-  label { display: block; margin: 12px 0 4px; font-size: .85rem; font-weight: 600; }
-  input[type=text], input[type=password], select { width: 100%; padding: 7px 9px; border: 1px solid var(--bd); border-radius: 6px; background: transparent; color: inherit; font: inherit; }
-  input[type=range] { width: 100%; }
-  button { padding: 8px 16px; border: 1px solid var(--bd); border-radius: 6px; background: transparent; color: inherit; font: inherit; cursor: pointer; }
-  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
-  button:disabled { opacity: .4; cursor: not-allowed; }
-  .drop { border: 2px dashed var(--bd); border-radius: 8px; padding: 18px; }
-  table { border-collapse: collapse; width: 100%; }
-  th, td { border: 1px solid var(--bd); padding: 6px 8px; text-align: left; vertical-align: top; }
-  th { background: #8882; }
-  td input { border: none; padding: 2px; width: 100%; }
-  .scroll { overflow-x: auto; }
-  .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--bd); margin-bottom: 12px; }
-  .tabs button { border: none; border-bottom: 2px solid transparent; border-radius: 0; }
-  .tabs button.on { border-bottom-color: var(--accent); font-weight: 600; }
-  .bar { height: 8px; background: #8883; border-radius: 4px; overflow: hidden; margin: 10px 0; }
-  .bar div { height: 100%; width: 0; background: var(--accent); transition: width .2s; }
-  .warn { background: #f5a62322; border-left: 3px solid #f5a623; padding: 8px 12px; margin: 8px 0; border-radius: 4px; }
-  .err { background: #e5484d22; border-left-color: var(--accent); }
-  .bad { color: #e5484d; }
-  .row { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
-  .hidden { display: none; }
-  @media (max-width: 800px) { body { flex-direction: column; } aside { width: 100%; border-right: none; border-bottom: 1px solid var(--bd); } }
+:root{color-scheme:light;--k:#111;--y:#F5D061;--bl:#2B59C3;--r:#D93829;--g:#6E8C76;--v:#B9A2FF;--p:#FF9ACB;--mx:60%;--my:20%}
+*{box-sizing:border-box}
+body{margin:0;display:flex;min-height:100vh;font:15px/1.5 'Space Grotesk',system-ui,sans-serif;color:var(--k);background:radial-gradient(600px circle at var(--mx) var(--my),#7a4beb22,transparent 45%) fixed,linear-gradient(#E2E8F0 1px,transparent 1px) 0 0/40px 40px,linear-gradient(90deg,#E2E8F0 1px,transparent 1px) 0 0/40px 40px,#FAFAFA}
+h1,h2{font-family:'Bowlby One',Impact,sans-serif;font-weight:400;text-transform:uppercase}
+aside{width:300px;flex-shrink:0;padding:24px 20px;background:var(--y);border-right:4px solid var(--k);position:sticky;top:0;height:100vh;overflow-y:auto}
+aside h2{margin:0;font-size:1.4rem}
+aside p{background:#fff;border:3px solid var(--k);border-radius:14px;padding:12px;box-shadow:4px 4px 0 var(--k)}
+main{flex:1;min-width:0;padding:32px clamp(18px,4vw,56px) 60px}
+main>*{max-width:1100px;margin-inline:auto}
+.hero{position:relative;display:flex;flex-wrap:wrap;align-items:center;gap:20px}
+.hero>div{flex:1 1 380px}
+h1{margin:0 0 16px;font-size:clamp(2.2rem,5vw,4.4rem);line-height:1}
+h1 .b{color:var(--bl)}h1 .r{color:var(--r)}
+.hero .muted{font-size:1.15rem;max-width:34em}
+.mascot{width:210px;margin:auto;animation:floaty 5s ease-in-out infinite;filter:drop-shadow(6px 6px 0 #1113)}
+.pup{animation:look 4s ease-in-out infinite}
+.spk{position:absolute;font-size:1.6rem;animation:twinkle 2.6s ease-in-out infinite}
+h2{font-size:1.25rem;margin-top:38px;margin-bottom:14px}
+.step{display:inline-grid;place-items:center;width:46px;height:46px;margin-right:12px;border:3px solid var(--k);border-radius:50%;background:var(--y);box-shadow:3px 3px 0 var(--k)}
+h2.s2 .step{background:var(--v)}h2.s3 .step{background:var(--p)}
+.muted{font-size:.9rem}
+label{display:block;margin:14px 0 5px;font-weight:700;font-size:.86rem}
+label .muted{font-weight:400}
+input[type=text],input[type=password],select{width:100%;padding:9px 11px;border:3px solid var(--k);border-radius:12px;background:#fff;color:var(--k);font:inherit}
+input[type=range]{width:100%}input{accent-color:var(--bl)}
+button,.drop input::file-selector-button{font:.85rem 'Bowlby One',Impact,sans-serif;text-transform:uppercase;color:var(--k);background:#fff;border:3px solid var(--k);border-radius:99px;padding:9px 20px;box-shadow:4px 4px 0 var(--k);cursor:pointer;transition:transform .12s,box-shadow .12s}
+button:hover:not(:disabled){transform:translate(-2px,-2px);box-shadow:6px 6px 0 var(--k)}
+button:active:not(:disabled){transform:translate(3px,3px);box-shadow:1px 1px 0 var(--k)}
+button.primary{width:100%;padding:15px;font-size:1.15rem;background:var(--bl);color:#fff}
+button:disabled{opacity:.45;cursor:not-allowed}
+:focus-visible{outline:3px dashed var(--r);outline-offset:3px}
+.drop{background:var(--v);border:3px solid var(--k);border-radius:18px;box-shadow:6px 6px 0 var(--k);padding:12px}
+.drop input{display:block;width:100%;padding:28px 18px;background:#fff;border:3px dashed var(--k);border-radius:12px;font:inherit;cursor:pointer}
+.drop input::file-selector-button{margin-right:14px;background:var(--y)}
+.scroll{overflow-x:auto;padding:0 6px 6px 0}
+table{width:100%;border-collapse:collapse;background:#fff;border:3px solid var(--k);box-shadow:5px 5px 0 var(--k)}
+th,td{border:2px solid var(--k);padding:9px 11px;text-align:left;vertical-align:top}
+th{background:var(--y)}
+#fieldsTable td{padding:5px;vertical-align:middle}
+#fieldsTable td input[type=text]{border-color:transparent;min-width:140px}
+#fieldsTable td input[type=text]:hover,#fieldsTable td input[type=text]:focus{border-color:var(--k)}
+#fieldsTable td button{padding:4px 11px;box-shadow:none;background:var(--p)}
+.row{display:flex;flex-wrap:wrap;gap:12px;margin-top:16px}
+.tabs{display:flex;gap:10px;margin-bottom:14px}
+.tabs button.on{background:var(--bl);color:#fff}
+.bar{height:20px;margin:18px 0 8px;border:3px solid var(--k);border-radius:12px;background:#fff;overflow:hidden}
+.bar div{height:100%;width:0;background:var(--bl);transition:width .2s}
+.scan{display:none;justify-content:center;gap:10px;margin-top:18px}
+.scan i{width:14px;height:14px;border:3px solid var(--k);border-radius:50%;background:var(--r);animation:hop 1s ease-in-out infinite}
+.scan i:nth-child(2){background:var(--y);animation-delay:.15s}.scan i:nth-child(3){background:var(--bl);animation-delay:.3s}
+.row:has(#run:disabled)+#progressBox .scan{display:flex}
+main:has(#progressBox:not(.hidden)):has(#run:disabled) .mascot{animation-duration:.8s}
+.warn{margin-top:12px;padding:10px 14px;background:#FFF4B8;border:3px solid var(--k);border-radius:14px;box-shadow:4px 4px 0 var(--k)}
+.err{background:#ffd5d0}.bad{color:var(--r);font-weight:700}
+.hidden{display:none}
+@keyframes floaty{50%{transform:translateY(-14px) rotate(4deg)}}
+@keyframes look{30%{transform:translate(4px,3px)}65%{transform:translate(-4px,3px)}}
+@keyframes twinkle{50%{transform:scale(.5) rotate(90deg);opacity:.35}}
+@keyframes hop{50%{transform:translateY(-12px)}}
+@media(max-width:800px){body{flex-direction:column}aside{width:100%;position:static;height:auto;border-right:0;border-bottom:4px solid var(--k)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 
 <aside>
-  <h2 style="margin-top:0">Settings</h2>
+  <h2>Settings</h2>
 
   <label>Provider</label>
   <select id="provider">
@@ -85,13 +116,22 @@
 </aside>
 
 <main>
-  <h1>Scientific paper data extractor</h1>
-  <div class="muted">Upload papers, choose what to extract, get a table where every value points back to its source.</div>
+  <header class="hero"><span class="spk" style="left:48%;top:-14px" aria-hidden="true">✦</span><span class="spk" style="right:2%;bottom:0;animation-delay:1s" aria-hidden="true">✦</span>
+  <div><h1>Scientific <span class="b">paper</span><br>data <span class="r">extractor</span></h1>
+  <div class="muted">Upload papers, choose what to extract, get a table where every value points back to its source.</div></div>
+<svg class="mascot" viewBox="0 0 220 240" aria-hidden="true" stroke="#111" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">
+<path d="M80 190L74 224M130 190L138 224M45 125L18 150M165 125L192 100" fill="none"/>
+<path d="M45 20H130L165 55V195H45Z" fill="#fff"/><path d="M130 20V55H165Z" fill="#B9A2FF"/>
+<circle cx="82" cy="88" r="18" fill="#fff"/><circle cx="127" cy="88" r="18" fill="#fff"/>
+<g class="pup" fill="#111" stroke="none"><circle cx="84" cy="91" r="8"/><circle cx="129" cy="91" r="8"/></g>
+<path d="M82 118Q105 142 128 118Z" fill="#FF9ACB"/>
+<path d="M66 154H144" stroke="#F5D061" stroke-width="16"/><path d="M70 154H140M70 175H120" fill="none"/>
+<path d="M182 108L198 60L216 66L200 114Z" fill="#F5D061"/></svg></header>
 
-  <h2>1. Upload scientific papers (PDF)</h2>
+  <h2 class="s1"><span class="step">1</span>Upload scientific papers (PDF)</h2>
   <div class="drop"><input type="file" id="files" accept="application/pdf" multiple></div>
 
-  <h2>2. Fields to extract</h2>
+  <h2 class="s2"><span class="step">2</span>Fields to extract</h2>
   <div class="scroll">
     <table id="fieldsTable">
       <thead><tr><th>Field</th><th>Hint (optional)</th><th style="width:40px"></th></tr></thead>
@@ -104,13 +144,14 @@
     <button class="primary" id="run" disabled>Extract data</button>
   </div>
   <div id="progressBox" class="hidden">
+    <div class="scan" aria-hidden="true"><i></i><i></i><i></i></div>
     <div class="bar"><div id="barFill"></div></div>
     <div class="muted" id="barText"></div>
   </div>
   <div id="messages"></div>
 
   <div id="results" class="hidden">
-    <h2>3. Results</h2>
+    <h2 class="s3"><span class="step">3</span>Results</h2>
     <div class="tabs">
       <button class="on" data-tab="table">Table</button>
       <button data-tab="refs">References</button>
@@ -493,6 +534,13 @@ $("dlXlsx").onclick = () => {
 };
 
 refreshModels();
+</script>
+<script>
+// visual only: background glow follows the cursor
+document.addEventListener("mousemove", (e) => {
+  document.body.style.setProperty("--mx", e.clientX + "px");
+  document.body.style.setProperty("--my", e.clientY + "px");
+});
 </script>
 </body>
 </html>
