@@ -1,6 +1,22 @@
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Vercel / OS / editors
+.vercel/
+.DS_Store
+.idea/
+.vscode/
+
+# Runtime data and outputs
+streamlit_app/data/
 data/
 results.csv
 results.xlsx
-__pycache__/
-*.pyc
-.env
