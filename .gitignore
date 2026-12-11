@@ -5,3 +5,4 @@ __pycache__/
 *.pyc
 .env
 fields.example.json
+.streamlit/
