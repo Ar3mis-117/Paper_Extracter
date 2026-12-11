@@ -6,8 +6,9 @@ from pathlib import Path
 SECTION_NAMES = {
     "abstract", "introduction", "background", "methods", "method", "materials and methods",
     "results", "discussion", "results and discussion", "conclusion", "conclusions",
-    "references", "limitations",
+    "references", "limitations", "bibliography",
 }
+SKIP_SECTIONS = {"references", "bibliography"}  # citations only add noise to retrieval
 
 
 @dataclass
@@ -53,7 +54,10 @@ def _split(text: str, size: int, overlap: int) -> list[str]:
 def parse_pdf(path: Path, paper_id: str, chunk_chars: int = 1400, overlap: int = 200) -> list[Chunk]:
     import pymupdf4llm  # imported lazily so other modules work without it
 
-    pages = pymupdf4llm.to_markdown(str(path), page_chunks=True)
+    try:  # digital PDFs don't need OCR; it is slow and can garble text
+        pages = pymupdf4llm.to_markdown(str(path), page_chunks=True, use_ocr=False)
+    except TypeError:  # older pymupdf4llm without the option
+        pages = pymupdf4llm.to_markdown(str(path), page_chunks=True)
     pieces: list[tuple[str, int, str]] = []  # (section, page, text)
     section = "Front matter"
     for i, page in enumerate(pages, start=1):
@@ -71,6 +75,8 @@ def parse_pdf(path: Path, paper_id: str, chunk_chars: int = 1400, overlap: int =
 
     chunks: list[Chunk] = []
     for sec, pno, text in pieces:
+        if sec.lower().strip(" .0123456789") in SKIP_SECTIONS:
+            continue
         for part in _split(text, chunk_chars, overlap):
             n = len(chunks)
             chunks.append(Chunk(id=f"{paper_id}::{n}", idx=n, paper_id=paper_id,

@@ -1,8 +1,8 @@
-streamlit
+streamlit>=1.50
 pandas
 openpyxl
 numpy
-pymupdf4llm
+pymupdf4llm>=0.0.17
 faiss-cpu
 rank-bm25
 sentence-transformers

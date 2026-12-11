@@ -30,7 +30,10 @@ def build_tables(results: dict[str, dict], names: dict[str, str], fields: dict[s
                 "Quote verified": it["quote_verified"],
             })
         wide.append(row)
-    return pd.DataFrame(wide), pd.DataFrame(long)
+    long_df = pd.DataFrame(long)
+    if not long_df.empty:
+        long_df["Page"] = long_df["Page"].astype("Int64")  # whole numbers, blank when missing
+    return pd.DataFrame(wide), long_df
 
 
 def to_excel_bytes(wide: pd.DataFrame, long: pd.DataFrame) -> bytes:

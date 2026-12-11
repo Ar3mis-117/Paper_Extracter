@@ -17,7 +17,7 @@ SYSTEM = (
 def _norm(s: str) -> str:
     """Normalise text so quote matching ignores case, markdown marks, dashes and whitespace."""
     s = unicodedata.normalize("NFKC", s).lower()
-    s = re.sub(r"[*_#`]", "", s)
+    s = re.sub(r"[*_#`|]", " ", s)  # markdown marks and table pipes
     s = re.sub(r"[\u2010-\u2015\u2212]", "-", s)
     return re.sub(r"\s+", " ", s).strip()
 
@@ -56,4 +56,11 @@ class PaperExtractor:
                 item.update(quote_verified=True, page=hit.page, section=hit.section)
             elif q in joined:  # quote spans two adjacent chunks
                 item["quote_verified"] = True
+            else:  # models often elide with "..."; every fragment must still appear verbatim
+                parts = [p.strip() for p in re.split(r"\.\.\.|\u2026", q) if len(p.strip()) > 8]
+                if len(parts) > 1 and all(p in joined for p in parts):
+                    first = next((c for c in ctx if parts[0] in _norm(c.text)), None)
+                    item["quote_verified"] = True
+                    if first:
+                        item.update(page=first.page, section=first.section)
         return result

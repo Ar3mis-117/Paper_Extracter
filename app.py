@@ -49,7 +49,7 @@ default_rows = pd.DataFrame([
     {"Field": "Primary outcome", "Hint (optional)": ""},
     {"Field": "Key results", "Hint (optional)": "Main quantitative findings with effect sizes, p-values"},
 ])
-edited = st.data_editor(default_rows, num_rows="dynamic", use_container_width=True, key="fields")
+edited = st.data_editor(default_rows, num_rows="dynamic", width="stretch", key="fields")
 run = st.button("Extract data", type="primary", disabled=not files)
 
 # --------------------------------------------------------------- extraction
@@ -104,9 +104,9 @@ if out:
     st.subheader("3. Results")
     tab_table, tab_refs = st.tabs(["Table", "References"])
     with tab_table:
-        st.dataframe(out["wide"], use_container_width=True, hide_index=True)
+        st.dataframe(out["wide"], width="stretch", hide_index=True)
     with tab_refs:
-        st.dataframe(out["long"], use_container_width=True, hide_index=True,
+        st.dataframe(out["long"], width="stretch", hide_index=True,
                      column_config={"Evidence (quote)": st.column_config.TextColumn(width="large")})
         long = out["long"]
         unverified = (~long["Quote verified"] & (long["Value"].str.strip().str.lower() != "not reported")).sum()

@@ -1,4 +1,6 @@
 """Dense embeddings (sentence-transformers)."""
+import re
+
 import numpy as np
 
 
@@ -10,7 +12,7 @@ class Embedder:
 
         self.model_name = model_name
         self.model = SentenceTransformer(model_name)
-        self._prefix = self.BGE_QUERY_PREFIX if "bge" in model_name.lower() and "en" in model_name.lower() else ""
+        self._prefix = self.BGE_QUERY_PREFIX if re.search(r"bge-.*-en", model_name.lower()) else ""
 
     def embed_documents(self, texts: list[str], batch_size: int = 32) -> np.ndarray:
         v = self.model.encode(texts, batch_size=batch_size, normalize_embeddings=True)

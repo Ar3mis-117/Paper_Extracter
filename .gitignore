@@ -1,9 +1,7 @@
+data/
+results.csv
+results.xlsx
 __pycache__/
 *.pyc
-.venv/
 .env
-.pytest_cache/
-data/papers/*
-!data/papers/.gitkeep
-data/index/
-*.egg-info/
+fields.example.json
