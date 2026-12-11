@@ -3,6 +3,11 @@ import os
 from dataclasses import dataclass
 from pathlib import Path
 
+try:  # read GEMINI_API_KEY etc. from a .env file in the project folder (or any parent)
+    from dotenv import find_dotenv, load_dotenv
+    load_dotenv(find_dotenv(usecwd=True))
+except ImportError:
+    pass
 
 @dataclass
 class Settings:

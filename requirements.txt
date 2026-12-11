@@ -8,3 +8,4 @@ rank-bm25
 sentence-transformers
 google-genai
 pydantic>=2
+python-dotenv
