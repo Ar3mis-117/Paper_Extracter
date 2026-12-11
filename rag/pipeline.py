@@ -50,8 +50,9 @@ class PaperPipeline:
     @property
     def llm(self):
         if self._llm is None:
-            from .llm import GeminiClient
-            self._llm = GeminiClient(self.api_key, self.s.llm_model)
+            from .llm import make_llm
+            self._llm = make_llm(self.s.llm_provider, self.s.llm_model, self.api_key,
+                                 self.s.llm_base_url, self.s.llm_native_schema)
         return self._llm
 
     @property

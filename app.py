@@ -4,7 +4,7 @@ Run:  streamlit run app.py
 """
 import pandas as pd
 import streamlit as st
-
+from rag.config import MODEL_CHOICES
 from rag import PaperPipeline, Settings, build_tables, normalize_fields, to_excel_bytes
 
 st.set_page_config(page_title="Paper data extractor", layout="wide")
@@ -24,13 +24,45 @@ def load_reranker(name: str):
     return Reranker(name)
 
 
+@st.cache_data(ttl=30, show_spinner=False)
+def list_local_models(base_url: str) -> list[str]:
+    """Ask an OpenAI-compatible server (Ollama, LM Studio, vLLM) which models it serves."""
+    import requests
+    try:
+        r = requests.get(base_url.rstrip("/") + "/models", timeout=3)
+        return sorted(m["id"] for m in r.json()["data"])
+    except Exception:
+        return []
+
+
 # ------------------------------------------------------------------ sidebar
+base = Settings()
 with st.sidebar:
     st.header("Settings")
-    api_key = st.text_input("Gemini API key", type="password",
-                            help="Leave empty to use the GEMINI_API_KEY environment variable.")
-    base = Settings()
-    llm_model = st.text_input("Gemini model", value=base.llm_model)
+
+    api_key = st.text_input("API key", type="password",
+                            help="Empty = use the environment variable. Not needed for local models.")
+
+    providers = list(MODEL_CHOICES)
+    provider = st.selectbox("Provider", providers)
+
+    base_url, native = None, True
+    if provider == "local":
+        base_url = st.text_input("Server URL", value=base.llm_base_url or "http://localhost:11434/v1",
+                                 help="Ollama: :11434/v1 · LM Studio: :1234/v1 · vLLM: :8000/v1")
+        options = list_local_models(base_url)
+        if not options:
+            st.caption("No models found at this URL. Is the server running? You can still type a name below.")
+        native = st.checkbox("Model supports JSON-schema output", value=False,
+                             help="Untick if a small model ignores the schema.")
+    else:
+        options = MODEL_CHOICES[provider]
+
+    CUSTOM = "Custom..."
+    default = options.index(base.llm_model) if base.llm_model in options else 0
+    choice = st.selectbox("Model", options + [CUSTOM], index=default if options else 0)
+    llm_model = st.text_input("Custom model ID") if choice == CUSTOM else choice
+    native = st.checkbox("Model supports JSON-schema output", value=True)
     use_reranker = st.checkbox("Use reranker (slower, more accurate)", value=True)
     top_k = st.slider("Chunks retrieved per field", 2, 10, base.top_k_per_field)
     workers = st.slider("Papers processed in parallel", 1, 6, base.max_workers,
@@ -60,9 +92,14 @@ if run:
     if not fields:
         st.error("Add at least one field.")
         st.stop()
-
-    settings = Settings(llm_model=llm_model, use_reranker=use_reranker,
-                        top_k_per_field=top_k, max_workers=workers)
+    if not llm_model.strip():
+        st.error("Choose or enter a model.")
+        st.stop()
+    settings =Settings(
+        llm_provider="openai" if provider == "local" else provider,
+        llm_model=llm_model, llm_base_url=base_url, llm_native_schema=native,
+        use_reranker=use_reranker, top_k_per_field=top_k, max_workers=workers,
+    )
     try:
         pipe = PaperPipeline(
             settings, api_key=api_key or None,

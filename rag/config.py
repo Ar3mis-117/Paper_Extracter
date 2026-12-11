@@ -9,6 +9,16 @@ try:  # read GEMINI_API_KEY etc. from a .env file in the project folder (or any 
 except ImportError:
     pass
 
+
+# Dropdown choices per provider. "local" = any OpenAI-compatible server (Ollama, LM Studio, vLLM...)
+MODEL_CHOICES = {
+    "gemini":    ["gemini-3.5-flash", "gemini-2.5-pro", "gemini-2.5-flash"],
+    "openai":    ["gpt-4o", "gpt-4o-mini"],
+    "anthropic": ["claude-sonnet-5-5", "claude-opus-5-5", "claude-haiku-5-5"],
+    "local":     [],  # filled live from the server, see app.py
+}
+
+
 @dataclass
 class Settings:
     data_dir: str = "data"
@@ -16,7 +26,10 @@ class Settings:
     # models
     embed_model: str = "BAAI/bge-small-en-v1.5"
     rerank_model: str = "BAAI/bge-reranker-base"
-    llm_model: str = os.getenv("GEMINI_MODEL", "gemini-3.5-flash")
+    llm_provider: str = os.getenv("LLM_PROVIDER", "gemini")   # gemini | openai | anthropic
+    llm_model: str = os.getenv("LLM_MODEL", "gemini-3.5-flash")
+    llm_base_url: str | None = os.getenv("LLM_BASE_URL")      # for Ollama / LM Studio / vLLM
+    llm_native_schema: bool = True                            # set False for small local models
     use_reranker: bool = True
 
     # chunking
