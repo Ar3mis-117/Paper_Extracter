@@ -2,6 +2,7 @@
 .env
 .env.*
 !.env.example
+_.git
 
 # Python
 __pycache__/
