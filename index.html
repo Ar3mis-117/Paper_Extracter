@@ -5,16 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Paper data extractor</title>
 <meta name="description" content="Extract structured data from scientific PDFs, with every value linked to its source quote and page. PDFs are read in your browser.">
-<!-- Favicon placeholder: swap this href for your own icon file (e.g. favicon.svg or favicon.png) -->
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-
-  <title>My Website</title>
-
-  <!-- Custom Favicon -->
-  <link rel="icon" type="image/png" href="favicon.png" />
-</head>
+<link rel="icon" type="image/png" href="favicon.png">
 <meta name="theme-color" content="#0F6E64">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Space+Grotesk:wght@400;500;700&display=swap">
 <style>
@@ -121,6 +112,13 @@ aside.collapsed .sethead{justify-content:center}
 .flist span{min-width:0;overflow-wrap:anywhere}
 .flist button{flex:none;width:30px;height:30px;padding:0;border-radius:50%;box-shadow:none}
 .flist button .ic{width:16px;height:16px}
+.fieldsrc{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px;margin-top:16px}
+.fieldsrc label{margin:0 0 4px}
+.fieldsrc select{width:auto;min-width:190px}
+.fieldsrc .muted{flex-basis:100%;margin:0}
+.webopt{margin:0 0 16px;padding:12px 14px;background:var(--y);border:2px solid var(--k);border-radius:14px}
+.webopt .muted{display:block}
+td a{color:var(--bl);overflow-wrap:anywhere}
 .rmall{margin-top:12px;padding:6px 14px;font-size:.85rem;box-shadow:none}
 </style>
 </head>
@@ -184,7 +182,7 @@ aside.collapsed .sethead{justify-content:center}
   <input type="range" id="workers" min="1" max="6" value="3">
   </details>
 
-  <details><summary>Privacy</summary><div class="muted">PDFs are read in your browser and never uploaded. Only short, relevant excerpts are sent to the model. With your own key, they go straight to the provider; the hosted option relays them through a proxy that does not store them. Keys stay in this tab and are never saved.</div></details>
+  <details><summary>Privacy</summary><div class="muted">PDFs are read in your browser and never uploaded. Only short, relevant excerpts are sent to the model. With your own key, they go straight to the provider; the hosted option relays them through a proxy that does not store them. With web search on, the paper’s title and your field names may also go into search queries. Keys stay in this tab and are never saved.</div></details>
 
   <details><summary>How references work</summary><div class="muted">Each cell shows the value and its page. The <i>References</i> tab lists the exact quote and section.
   <code>(unverified)</code> means the quote was not found verbatim in the retrieved text, so check those by hand.</div></details>
@@ -222,12 +220,26 @@ aside.collapsed .sethead{justify-content:center}
       <tbody></tbody>
     </table>
       </div>
-      <div class="row"><button id="addRow">+ Add field</button></div>
+      <div class="fieldsrc">
+        <button type="button" id="addRow">+ Add field</button>
+        <button type="button" id="importCsv"><svg class="ic" aria-hidden="true"><use href="#i-upload"/></svg>Import fields from CSV</button>
+        <input type="file" id="fieldsFile" class="hidden" accept=".csv,.tsv,.txt,.xlsx,.xls,text/csv">
+        <div><label for="csvLayout">Fields in the CSV are in</label>
+          <select id="csvLayout">
+            <option value="auto">Detect automatically</option>
+            <option value="row">The first row</option>
+            <option value="col">The first column</option>
+          </select></div>
+        <p class="muted">Row layout: field names across the first row, optional hints in the second. Column layout: field names down the first column, optional hints in the second. Imported fields replace the list above, and you can still edit, add or remove them by hand.</p>
+      </div>
+      <div id="csvMsg" aria-live="polite"></div>
     </div></div>
 
     <div class="msg bot"><span class="av" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg></span><div class="bub wide">
       <h2 class="s3"><span class="step">3</span>Run the extraction</h2>
       <p class="muted" style="margin:0 0 14px">Each PDF is read in your browser and the passages most relevant to your fields are selected. Only those excerpts go to the model, which returns every value with its page, section and a source quote. Papers are processed in parallel, so larger batches can take a few minutes.</p>
+      <label class="chk webopt"><input type="checkbox" id="webSearch"><span>Search the web for fields the paper doesn’t report
+        <span class="muted" id="webNote">The paper’s title and your field names may be used as search queries. Values found online are marked “web” and linked to the page they came from.</span></span></label>
       <button class="primary" id="run" disabled>Extract data <svg class="ic" aria-hidden="true"><use href="#i-send"/></svg></button>
       <div class="muted" id="runHint" aria-live="polite" style="margin-top:10px">Upload at least one PDF in step 1 to enable this button.</div>
     </div></div>
@@ -297,6 +309,12 @@ async function refreshModels() {
     } catch { list = []; }
     $("jsonMode").checked = false;
   }
+  const noWeb = p === "local";
+  $("webSearch").disabled = noWeb;
+  if (noWeb) $("webSearch").checked = false;
+  $("webNote").textContent = noWeb
+    ? "Web search isn’t available for local servers."
+    : "The paper’s title and your field names may be used as search queries. Values found online are marked “web” and linked to the page they came from.";
   $("model").innerHTML = list.map((m) => `<option value="${esc(m)}">${esc(m)}</option>`).join("") +
     `<option value="${CUSTOM}">Custom model ID…</option>`;
   $("model").value = list.length ? list[0] : CUSTOM;
@@ -323,6 +341,47 @@ function addFieldRow(field = "", hint = "") {
   ["Key results", "Main quantitative findings with effect sizes, p-values"],
 ].forEach(([f, h]) => addFieldRow(f, h));
 $("addRow").onclick = () => addFieldRow();
+
+const HEAD_NAME = /^(fields?|field ?names?|names?|variables?|columns?)$/i;
+
+function fieldsFromGrid(grid, layout) {
+  grid = grid.map((r) => r.map((c) => String(c ?? "").trim())).filter((r) => r.some(Boolean));
+  if (!grid.length) return [];
+  const cols = Math.max(...grid.map((r) => r.length));
+  if (layout === "auto") layout = grid.length <= 2 && cols > grid.length ? "row" : cols <= 2 ? "col" : grid.length > cols ? "col" : "row";
+  let pairs;
+  if (layout === "row") {
+    const names = grid[0], hints = grid[1] || [];
+    pairs = names.map((n, i) => [n, hints[i] || ""]);
+    if (HEAD_NAME.test(pairs[0]?.[0] || "")) pairs.shift();
+  } else {
+    pairs = grid.map((r) => [r[0] || "", r[1] || ""]);
+    if (HEAD_NAME.test(pairs[0]?.[0] || "")) pairs.shift();
+  }
+  const seen = new Set();
+  return pairs.filter(([n]) => n && !seen.has(n.toLowerCase()) && seen.add(n.toLowerCase()));
+}
+
+$("importCsv").onclick = () => $("fieldsFile").click();
+$("fieldsFile").onchange = async () => {
+  const file = $("fieldsFile").files[0];
+  if (!file) return;
+  const msg = $("csvMsg");
+  try {
+    const wb = /\.xlsx?$/i.test(file.name)
+      ? XLSX.read(await file.arrayBuffer(), { type: "array" })
+      : XLSX.read(await file.text(), { type: "string", raw: true });
+    const grid = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: "", blankrows: false, raw: false });
+    const pairs = fieldsFromGrid(grid, $("csvLayout").value);
+    if (!pairs.length) throw new Error("No field names found. Check that the file has field names in its first row or first column.");
+    $("fieldsTable").tBodies[0].innerHTML = "";
+    pairs.forEach(([f, h]) => addFieldRow(f, h));
+    msg.innerHTML = `<div class="warn">Imported ${pairs.length} field${pairs.length > 1 ? "s" : ""} from ${esc(file.name)}.</div>`;
+  } catch (e) {
+    msg.innerHTML = `<div class="warn err">Couldn’t import ${esc(file.name)}: ${esc(e.message)}</div>`;
+  }
+  $("fieldsFile").value = "";
+};
 
 function getFields() {
   const out = [];
@@ -449,29 +508,42 @@ async function fetchRetry(url, opts, tries = 3) {
 // ------------------------------------------------------------ LLM calls
 const SYSTEM = "You extract data from scientific papers. Use ONLY the excerpts provided. " +
   "Respond with a single JSON object and nothing else.";
+const SYSTEM_WEB = "You extract data from scientific papers. Use the excerpts provided first. " +
+  "Use web search only for fields the excerpts do not report, and only for this specific paper. " +
+  "Your final message must be a single JSON object and nothing else.";
+const safeUrl = (u) => (/^https?:\/\//i.test(String(u || "").trim()) ? String(u).trim() : "");
 
-function buildPrompt(excerpts, fields) {
+function buildPrompt(excerpts, fields, web) {
   const ex = excerpts.map((c) => `[Page ${c.page}]\n${c.text}`).join("\n\n---\n\n");
   const fl = fields.map((f) => `- ${f.name}${f.hint ? ` (hint: ${f.hint})` : ""}`).join("\n");
-  return `EXCERPTS:\n${ex}\n\nFIELDS TO EXTRACT:\n${fl}\n\n` +
+  if (!web) return `EXCERPTS:\n${ex}\n\nFIELDS TO EXTRACT:\n${fl}\n\n` +
     `Return JSON of the form:\n{"results":[{"field":"<exact field name>","value":"<extracted value>",` +
     `"page":<page number or null>,"section":"<section name or empty>","quote":"<verbatim quote, max 40 words, copied exactly from the excerpts>"}]}\n` +
     `Include one entry per field. If a field is not found, use value "Not reported", page null, quote "".`;
+  return `PAPER (file name and start of first page, to identify it when searching):\n${web.file}\n${web.head}\n\n` +
+    `EXCERPTS:\n${ex}\n\nFIELDS TO EXTRACT:\n${fl}\n\n` +
+    `Take each value from the excerpts when they report it. Only for fields the excerpts do not report, search the web for this paper ` +
+    `(e.g. its journal page, PubMed, preprint or supplementary material).\n` +
+    `Return JSON of the form:\n{"results":[{"field":"<exact field name>","value":"<extracted value>","source":"paper" or "web",` +
+    `"page":<page number or null>,"section":"<section name or empty>","url":"<page URL for web values, else empty>",` +
+    `"quote":"<verbatim quote, max 40 words, copied exactly from the excerpts or the web page>"}]}\n` +
+    `Include one entry per field. Web values have page null. If a field is found nowhere, use value "Not reported", page null, quote "".`;
 }
 
-async function callLLM(prompt) {
+async function callLLM(prompt, web) {
   const p = $("provider").value, model = getModel(), key = $("apiKey").value.trim();
-  const json = $("jsonMode").checked;
+  const json = $("jsonMode").checked && !web;
+  const system = web ? SYSTEM_WEB : SYSTEM;
   let res, data;
   if (p === "hosted") {
     res = await fetchRetry("/api/llm", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ model, system: SYSTEM, prompt }),
+      body: JSON.stringify({ model, system, prompt, web_search: web }),
     });
     data = await readJson(res);
     if (!res.ok) throw new Error(data.error?.message || res.statusText);
-    return data.text;
+    return { text: data.text, sources: data.sources || [] };
   }
   if (p === "anthropic") {
     res = await fetchRetry("https://api.anthropic.com/v1/messages", {
@@ -481,11 +553,20 @@ async function callLLM(prompt) {
         "anthropic-version": "2023-06-01",
         "anthropic-dangerous-direct-browser-access": "true",
       },
-      body: JSON.stringify({ model, max_tokens: 4096, system: SYSTEM, messages: [{ role: "user", content: prompt }] }),
+      body: JSON.stringify({
+        model, max_tokens: 4096, system, messages: [{ role: "user", content: prompt }],
+        ...(web ? { tools: [{ type: "web_search_20250305", name: "web_search", max_uses: 5 }] } : {}),
+      }),
     });
     data = await readJson(res);
     if (!res.ok) throw new Error(data.error?.message || res.statusText);
-    return data.content.map((c) => c.text || "").join("");
+    // keep only the text written after the last search result, which is where the JSON answer is
+    const last = data.content.map((c) => c.type).lastIndexOf("web_search_tool_result");
+    const blocks = data.content.slice(last + 1).filter((c) => c.type === "text");
+    return {
+      text: blocks.map((c) => c.text).join(""),
+      sources: data.content.flatMap((c) => (c.citations || []).map((x) => x.url)).filter(Boolean),
+    };
   }
   if (p === "gemini") {
     res = await fetchRetry(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
@@ -495,22 +576,41 @@ async function callLLM(prompt) {
         systemInstruction: { parts: [{ text: SYSTEM }] },
         contents: [{ role: "user", parts: [{ text: prompt }] }],
         generationConfig: json ? { responseMimeType: "application/json" } : {},
+        ...(web ? { tools: [{ google_search: {} }] } : {}),
       }),
     });
     data = await readJson(res);
     if (!res.ok) throw new Error(data.error?.message || res.statusText);
-    return data.candidates[0].content.parts.map((x) => x.text || "").join("");
+    const cand = data.candidates?.[0];
+    if (!cand?.content?.parts) throw new Error("Model returned no content" + (cand?.finishReason ? ` (${cand.finishReason})` : ""));
+    return {
+      text: cand.content.parts.map((x) => x.text || "").join(""),
+      sources: (cand.groundingMetadata?.groundingChunks || []).map((g) => g.web?.uri).filter(Boolean),
+    };
   }
   // openai + local (OpenAI-compatible)
   const base = p === "local" ? $("baseUrl").value.replace(/\/$/, "") : "https://api.openai.com/v1";
   const headers = { "content-type": "application/json" };
   if (key) headers.authorization = `Bearer ${key}`;
+  if (web && p === "openai") {
+    res = await fetchRetry("https://api.openai.com/v1/responses", {
+      method: "POST", headers,
+      body: JSON.stringify({ model, instructions: system, input: prompt, tools: [{ type: "web_search" }] }),
+    });
+    data = await readJson(res);
+    if (!res.ok) throw new Error(data.error?.message || res.statusText);
+    const parts = (data.output || []).filter((o) => o.type === "message").flatMap((o) => o.content || []).filter((c) => c.type === "output_text");
+    return {
+      text: parts.map((c) => c.text).join(""),
+      sources: parts.flatMap((c) => (c.annotations || []).map((a) => a.url)).filter(Boolean),
+    };
+  }
   const body = { model, messages: [{ role: "system", content: SYSTEM }, { role: "user", content: prompt }] };
   if (json) body.response_format = { type: "json_object" };
   res = await fetchRetry(base + "/chat/completions", { method: "POST", headers, body: JSON.stringify(body) });
   data = await readJson(res);
   if (!res.ok) throw new Error(data.error?.message || res.statusText);
-  return data.choices[0].message.content;
+  return { text: data.choices[0].message.content, sources: [] };
 }
 
 function parseJson(text) {
@@ -523,7 +623,7 @@ function parseJson(text) {
 // ------------------------------------------------------------ extraction
 const norm = (s) => String(s).toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 
-async function extractPaper(file, fields, k) {
+async function extractPaper(file, fields, k, useWeb) {
   const pages = await readPdf(file);
   const chunks = chunkPages(pages);
   if (!chunks.length) throw new Error("No extractable text (scanned PDF?)");
@@ -537,7 +637,9 @@ async function extractPaper(file, fields, k) {
     .filter((c) => (used += c.text.length) <= MAX_CHARS);
   const haystack = norm(excerpts.map((c) => c.text).join(" "));
 
-  const parsed = parseJson(await callLLM(buildPrompt(excerpts, fields)));
+  const web = useWeb ? { file: file.name, head: (pages.find(Boolean) || "").slice(0, 800) } : null;
+  const reply = await callLLM(buildPrompt(excerpts, fields, web), !!web);
+  const parsed = parseJson(reply.text);
   const byField = Object.fromEntries((parsed.results || []).map((r) => [String(r.field).trim(), r]));
 
   return fields.map((f) => {
@@ -545,8 +647,13 @@ async function extractPaper(file, fields, k) {
     const value = String(r.value ?? "Not reported");
     const quote = String(r.quote ?? "");
     const notReported = value.trim().toLowerCase() === "not reported";
+    const fromWeb = !notReported && String(r.source || "").toLowerCase() === "web";
+    if (fromWeb) {
+      const url = safeUrl(r.url) || reply.sources[0] || "";
+      return { field: f.name, value, page: "", section: "", quote, source: "Web", url, verified: "web" };
+    }
     const verified = notReported || (quote && haystack.includes(norm(quote)));
-    return { field: f.name, value, page: r.page ?? "", section: r.section ?? "", quote, verified: !!verified };
+    return { field: f.name, value, page: r.page ?? "", section: r.section ?? "", quote, source: "Paper", url: "", verified: !!verified };
   });
 }
 
@@ -565,7 +672,7 @@ $("run").onclick = async () => {
   $("run").disabled = true;
   $("progressBox").classList.remove("hidden");
   $("progressBox").scrollIntoView({ behavior: "smooth", block: "nearest" });
-  const k = +$("topK").value, workers = +$("workers").value;
+  const k = +$("topK").value, workers = +$("workers").value, useWeb = $("webSearch").checked;
   const results = {}, errors = {};
   let done = 0, next = 0;
   const tick = () => {
@@ -577,7 +684,7 @@ $("run").onclick = async () => {
   async function worker() {
     while (next < files.length) {
       const f = files[next++];
-      try { results[f.name] = await extractPaper(f, fields, k); }
+      try { results[f.name] = await extractPaper(f, fields, k, useWeb); }
       catch (e) { errors[f.name] = e.message; }
       done++; tick();
     }
@@ -593,11 +700,12 @@ $("run").onclick = async () => {
     const wrow = { Paper: title };
     rows.forEach((r) => {
       long.push({
-        Paper: title, Field: r.field, Value: r.value, Page: r.page, Section: r.section,
-        "Evidence (quote)": r.quote, "Quote verified": r.verified,
+        Paper: title, Field: r.field, Value: r.value, Source: r.source, Page: r.page, Section: r.section,
+        "Evidence (quote)": r.quote, "Source URL": r.url,
+        "Quote verified": r.verified === "web" ? "n/a (web)" : r.verified,
       });
       const pg = r.page !== "" && r.page != null ? ` (p. ${r.page})` : "";
-      wrow[r.field] = r.value + pg + (r.verified ? "" : " (unverified)");
+      wrow[r.field] = r.value + pg + (r.verified === "web" ? " (web)" : r.verified ? "" : " (unverified)");
     });
     wide.push(wrow);
   }
@@ -622,10 +730,13 @@ function render() {
   $("results").classList.remove("hidden");
   $("results").scrollIntoView({ behavior: "smooth", block: "start" });
   $("tab-table").innerHTML = tableHtml(["Paper", ...OUT.fields], OUT.wide);
-  const lcols = ["Paper", "Field", "Value", "Page", "Section", "Evidence (quote)", "Quote verified"];
-  let html = tableHtml(lcols, OUT.long, (c, v) =>
-    c === "Quote verified" ? (v ? "✓" : `<span class="bad">✗</span>`) : esc(v));
-  const unverified = OUT.long.filter((r) => !r["Quote verified"]).length;
+  const lcols = ["Paper", "Field", "Value", "Source", "Page", "Section", "Evidence (quote)", "Source URL", "Quote verified"];
+  let html = tableHtml(lcols, OUT.long, (c, v) => {
+    if (c === "Quote verified") return v === true ? "✓" : v === false ? `<span class="bad">✗</span>` : esc(v);
+    if (c === "Source URL" && safeUrl(v)) return `<a href="${esc(v)}" target="_blank" rel="noopener noreferrer">${esc(v)}</a>`;
+    return esc(v);
+  });
+  const unverified = OUT.long.filter((r) => r["Quote verified"] === false).length;
   if (unverified)
     html += `<div class="warn">${unverified} value(s) have quotes that could not be matched verbatim. Please check them manually.</div>`;
   $("tab-refs").innerHTML = html;
