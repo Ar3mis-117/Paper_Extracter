@@ -4,6 +4,8 @@ Upload scientific papers (PDF), choose the fields you want, and get a table wher
 
 The app finds the relevant passages in each paper, sends only those excerpts to a language model, and then checks each returned quote against the paper's text. Quotes that can't be found word for word are flagged as `(unverified)`, so you know what to double-check.
 
+## Can access through - > https://paperextracter-agnosticllm.streamlit.app/
+
 ## Features
 
 - **Bulk extraction.** Process many PDFs in one run, in parallel.
