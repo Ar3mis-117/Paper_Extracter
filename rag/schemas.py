@@ -10,6 +10,11 @@ class Item(BaseModel):
     page: int | None = Field(description="Page number from the [p.N] tag of the evidence; null if not reported.")
 
 
+class WebItem(Item):
+    source: str = Field(default="paper", description="'paper' or 'web'")
+    url: str = Field(default="", description="Page URL for web values, else empty")
+
+
 def normalize_fields(fields: dict[str, str]) -> dict[str, str]:
     """Turn user labels into safe identifiers; the original label becomes the hint if none is given."""
     clean = {}
@@ -20,9 +25,9 @@ def normalize_fields(fields: dict[str, str]) -> dict[str, str]:
     return clean
 
 
-def build_model(fields: dict[str, str]) -> type[BaseModel]:
+def build_model(fields: dict[str, str], item: type[Item] = Item) -> type[BaseModel]:
     """Create the Pydantic schema (one Item per field) used for Gemini's structured output."""
     return create_model(
         "PaperExtraction",
-        **{name: (Item, Field(description=desc)) for name, desc in fields.items()},
+        **{name: (item, Field(description=desc)) for name, desc in fields.items()},
     )

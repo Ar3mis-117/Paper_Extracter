@@ -8,7 +8,7 @@ from .config import Settings
 from .extractor import PaperExtractor, format_context
 from .parsing import parse_pdf
 from .retriever import HybridRetriever
-from .schemas import build_model, normalize_fields
+from .schemas import Item, WebItem, build_model, normalize_fields
 from .vector_store import IndexStore
 
 
@@ -91,7 +91,7 @@ class PaperPipeline:
         on_progress(done, total, paper_id) is called from the calling thread as papers finish.
         """
         fields = normalize_fields(fields)
-        model = build_model(fields)
+        model = build_model(fields, WebItem if self.s.web_search else Item)
         extractor = PaperExtractor(self.retriever, self.llm, self.s)
         _ = self.retriever, self.llm  # build shared components before threads start
         results, errors = {}, {}

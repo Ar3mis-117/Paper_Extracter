@@ -41,6 +41,18 @@ class LLM(ABC):
                 last_err = str(e)[:300]
         raise RuntimeError(f"Model did not return valid JSON: {last_err}")
 
+    def generate_web(self, system: str, prompt: str, schema):
+        """Like generate(), but the model may search the web. Re-asks once on bad JSON."""
+        p = prompt + _schema_instructions(schema)
+        for attempt in range(2):
+            text = _extract_json(self._with_backoff(lambda: self._search(system, p)))
+            try:
+                schema.model_validate_json(text)
+                return text
+            except Exception as e:
+                if attempt:
+                    raise RuntimeError(f"Model did not return valid JSON: {str(e)[:300]}")
+
     @staticmethod
     def _with_backoff(fn, tries: int = 5):
         for attempt in range(tries):
@@ -69,6 +81,12 @@ class GeminiLLM(LLM):
             raise RuntimeError("Gemini returned an empty response.")
         return resp.text
 
+    def _search(self, system, prompt):
+        from google.genai import types
+        cfg = types.GenerateContentConfig(system_instruction=system, temperature=0,
+                                          tools=[types.Tool(google_search=types.GoogleSearch())])
+        return self.client.models.generate_content(model=self.model, contents=prompt, config=cfg).text or ""
+
 
 class OpenAICompatLLM(LLM):
     """OpenAI itself, or anything speaking its API via base_url:
@@ -96,6 +114,11 @@ class OpenAICompatLLM(LLM):
             messages=[{"role": "system", "content": system}, {"role": "user", "content": prompt}])
         return r.choices[0].message.content or ""
 
+    def _search(self, system, prompt):
+        r = self.client.responses.create(model=self.model, instructions=system, input=prompt,
+                                         tools=[{"type": "web_search"}])
+        return r.output_text
+
 
 class AnthropicLLM(LLM):
     def __init__(self, model, api_key=None, **_):
@@ -114,6 +137,14 @@ class AnthropicLLM(LLM):
         if schema:
             return json.dumps(next(b.input for b in r.content if b.type == "tool_use"))
         return "".join(b.text for b in r.content if b.type == "text")
+
+    def _search(self, system, prompt):
+        r = self.client.messages.create(
+            model=self.model, max_tokens=4096, system=system, messages=[{"role": "user", "content": prompt}],
+            tools=[{"type": "web_search_20250305", "name": "web_search", "max_uses": 5}])
+        kinds = [b.type for b in r.content]  # the answer follows the last search result
+        start = max((i for i, k in enumerate(kinds) if k == "web_search_tool_result"), default=-1) + 1
+        return "".join(b.text for b in r.content[start:] if b.type == "text")
 
 
 PROVIDERS = {"gemini": GeminiLLM, "openai": OpenAICompatLLM, "anthropic": AnthropicLLM}

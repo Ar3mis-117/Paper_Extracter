@@ -13,6 +13,13 @@ SYSTEM = (
     "Copy numbers and units exactly. Evidence must be a short verbatim quote from the excerpts."
 )
 
+WEB_SYSTEM = (
+    "You extract data from scientific papers. Use the excerpts first and set source to 'paper'. "
+    "Search the web only for fields the excerpts do not report, and only about this specific paper; "
+    "set source to 'web', page to null and give the page url. Evidence must be a short verbatim quote. "
+    "If a field is found nowhere, set value to 'not reported'."
+)
+
 
 def _norm(s: str) -> str:
     """Normalise text so quote matching ignores case, markdown marks, dashes and whitespace."""
@@ -41,7 +48,14 @@ class PaperExtractor:
         ctx.sort(key=lambda c: c.idx)
 
         # 2. ask Gemini for schema-constrained JSON
-        text = self.llm.generate(SYSTEM, f"Paper: {paper_id}\n\n{format_context(ctx)}", schema=model)
+        prompt = f"Paper: {paper_id}\n\n{format_context(ctx)}"
+        if self.s.web_search:
+            chunks = self.retriever.store.get(paper_id).chunks
+            head = chunks[0].text[:800] if chunks else ""
+            wanted = "\n".join(f"- {n}: {h}" for n, h in fields.items())
+            text = self.llm.generate_web(WEB_SYSTEM, f"{prompt}\n\nSTART OF PAPER:\n{head}\n\nFIELDS:\n{wanted}", model)
+        else:
+            text = self.llm.generate(SYSTEM, prompt, schema=model)
         result = model.model_validate_json(text).model_dump()
 
         # 3. verify every quote against the source; on a match, take page/section from the chunk itself
@@ -49,6 +63,10 @@ class PaperExtractor:
         for item in result.values():
             q = _norm(item["evidence"])
             item["quote_verified"], item["section"] = False, ""
+            if item.get("source", "").lower() == "web" and item["value"].strip().lower() != "not reported":
+                item.update(source="Web", page=None, quote_verified=None)
+                continue
+            item.update(source="Paper", url="")
             if not q:
                 continue
             hit = next((c for c in ctx if q in _norm(c.text)), None)

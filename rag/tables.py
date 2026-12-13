@@ -22,12 +22,14 @@ def build_tables(results: dict[str, dict], names: dict[str, str], fields: dict[s
             it = r[f]
             reported = it["value"].strip().lower() != "not reported"
             ref = f" [p.{it['page']}]" if it.get("page") else ""
-            flag = " (unverified)" if reported and not it["quote_verified"] else ""
+            web = it.get("source") == "Web"
+            flag = " (web)" if web else " (unverified)" if reported and not it["quote_verified"] else ""
             row[_title(f)] = f"{it['value']}{ref}{flag}"
             long.append({
-                "Paper": paper, "Field": _title(f), "Value": it["value"], "Page": it["page"],
+                "Paper": paper, "Field": _title(f), "Value": it["value"], "Source": it.get("source", "Paper"), "Page": it["page"],
                 "Section": it.get("section", ""), "Evidence (quote)": it["evidence"],
-                "Quote verified": it["quote_verified"],
+                "Source URL": it.get("url", ""),
+                "Quote verified": "n/a (web)" if web else it["quote_verified"],
             })
         wide.append(row)
     long_df = pd.DataFrame(long)

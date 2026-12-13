@@ -12,10 +12,10 @@ except ImportError:
 
 # Dropdown choices per provider. "local" = any OpenAI-compatible server (Ollama, LM Studio, vLLM...)
 MODEL_CHOICES = {
-    "gemini":    ["gemini-3.5-flash", "gemini-2.5-pro", "gemini-2.5-flash"],
-    "openai":    ["gpt-4o", "gpt-4o-mini"],
-    "anthropic": ["claude-sonnet-5-5", "claude-opus-5-5", "claude-haiku-5-5"],
-    "local":     [],  # filled live from the server, see app.py
+    "Gemini":    ["gemini-3.5-flash", "gemini-3.6-flash", "gemini-3.8-flash"],
+    "OpenAI ":    ["gpt-4o", "gpt-4o-mini"],
+    "Anthropic": ["claude-sonnet-5-5", "claude-opus-5-5", "claude-haiku-5-5"],
+    "Local":     [],  # filled live from the server, see app.py
 }
 
 
@@ -31,6 +31,7 @@ class Settings:
     llm_base_url: str | None = os.getenv("LLM_BASE_URL")      # for Ollama / LM Studio / vLLM
     llm_native_schema: bool = True                            # set False for small local models
     use_reranker: bool = True
+    web_search: bool = False
 
     # chunking
     chunk_chars: int = 1400
