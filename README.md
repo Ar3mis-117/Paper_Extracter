@@ -56,6 +56,9 @@ source .venv/bin/activate        # Windows: .venv\Scripts\activate
 # 3. Install dependencies
 pip install -r requirements.txt
 ```
+### Recomendation
+For large number of files clone the repository and either use CLI or App with local host.
+Using Local Host app easily fetches the local models that are running.
 
 ### API keys
 
