@@ -47,7 +47,7 @@ PDF ──► parse into section-aware chunks (with page numbers)
 
 ```bash
 # 1. Get the project and enter its folder
-cd streamlit_app
+cd Paper_Extracter
 
 # 2. (Recommended) create a virtual environment
 python -m venv .venv
